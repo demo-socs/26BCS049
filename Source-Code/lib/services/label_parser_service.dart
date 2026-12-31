@@ -57,7 +57,7 @@ class LabelParserService {
 
     final parts = section
         .split(RegExp(r'[,;\n]+'))
-        .map((s) => s.replaceAll(RegExp(r'\.$'), '').trim())
+        .map((s) => s.trim().replaceAll(RegExp(r'\.+$'), '').trim())
         .where((s) => s.length >= 2)
         .toList();
 

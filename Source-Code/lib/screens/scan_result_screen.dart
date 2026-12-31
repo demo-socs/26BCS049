@@ -34,10 +34,46 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
     _record = widget.record;
   }
 
+  PetProfile? get _evaluatedPet {
+    final petId = _record.evaluatedPetId;
+    if (petId == null) return null;
+    return widget.appState.pets.where((p) => p.id == petId).firstOrNull;
+  }
+
   void _reevaluateForPet(PetProfile? pet) {
     final updated = widget.appState.analyzer.reevaluateForPet(_record, pet);
     setState(() => _record = updated);
     widget.appState.updateScan(updated);
+  }
+
+  Future<void> _editOcrText() async {
+    final updatedText = await showDialog<String>(
+      context: context,
+      builder: (_) => _EditOcrTextDialog(initialText: _record.rawLabelText),
+    );
+
+    if (updatedText == null || updatedText.isEmpty || !mounted) return;
+    final reanalyzed = widget.appState.analyzer
+        .analyze(
+          id: _record.id,
+          productName: _record.productName,
+          brand: _record.brand,
+          rawLabelText: updatedText,
+          pet: _evaluatedPet,
+          price: _record.price,
+          isWetFood: _record.nutrition.isWetFood,
+        )
+        .copyWith(
+          isFavorite: _record.isFavorite,
+          scannedAt: _record.scannedAt,
+        );
+
+    setState(() => _record = reanalyzed);
+    await widget.appState.updateScan(reanalyzed);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('OCR text updated and re-analyzed.')),
+    );
   }
 
   Future<void> _toggleCompare() async {
@@ -56,11 +92,96 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
     setState(() => _record = _record.copyWith(isFavorite: !_record.isFavorite));
   }
 
+  _AgeSuitabilitySummary _buildAgeSuitability(PetProfile? pet) {
+    final labelStage = _record.targetLifeStage;
+    if (pet == null) {
+      return _AgeSuitabilitySummary(
+        title: labelStage == LifeStage.unknown
+            ? 'Life stage not specified on label'
+            : 'Label targets: ${labelStage.label}',
+        detail: 'Select a pet profile above to verify age suitability.',
+        color: AppTheme.infoColor,
+        icon: Icons.info_outline,
+      );
+    }
+    final petStageLabel =
+        '${pet.lifeStage.labelForSpecies(pet.species)} (${pet.formattedAge})';
+    if (labelStage == LifeStage.allStages) {
+      return _AgeSuitabilitySummary(
+        title: 'Suitable for ${pet.name}’s age',
+        detail: 'Formulated for All Life Stages • ${pet.name} is $petStageLabel.',
+        color: AppTheme.safeColor,
+        icon: Icons.check_circle_outline,
+      );
+    }
+    if (labelStage == LifeStage.unknown) {
+      return _AgeSuitabilitySummary(
+        title: 'Age suitability unconfirmed',
+        detail:
+            'No life stage detected on label. ${pet.name} is $petStageLabel.',
+        color: AppTheme.cautionColor,
+        icon: Icons.help_outline,
+      );
+    }
+    if (labelStage == pet.lifeStage) {
+      return _AgeSuitabilitySummary(
+        title: 'Age match for ${pet.name}',
+        detail:
+            'Label matches ${pet.lifeStage.labelForSpecies(pet.species)} • ${pet.name} is $petStageLabel.',
+        color: AppTheme.safeColor,
+        icon: Icons.check_circle_outline,
+      );
+    }
+    return _AgeSuitabilitySummary(
+      title: 'Life-stage mismatch for ${pet.name}',
+      detail:
+          'Label targets ${labelStage.labelForSpecies(pet.species)}, but ${pet.name} is $petStageLabel.',
+      color: AppTheme.avoidColor,
+      icon: Icons.warning_amber_rounded,
+    );
+  }
+
+  List<String> _buildAssessmentReasons(PetProfile? pet) {
+    final reasons = <String>['Base score starts at 100 before rule adjustments.'];
+    for (final flag in _record.flags) {
+      if (flag.isPetAllergyMatch) {
+        reasons.add(
+          '-25 • Matches owner-reported sensitivity (${flag.rule.name}).',
+        );
+      } else if (flag.rule.category == IngredientCategory.beneficial) {
+        reasons.add('+3 • Contains beneficial nutrient (${flag.rule.name}).');
+      } else {
+        final delta = switch (flag.rule.severity) {
+          WarningSeverity.critical => '-60',
+          WarningSeverity.high => '-20',
+          WarningSeverity.medium => '-10',
+          WarningSeverity.low => '-5',
+          WarningSeverity.info => '0',
+        };
+        if (delta != '0') {
+          reasons.add(
+            '$delta • ${flag.rule.severity.label}: ${flag.rule.name} '
+            '(matched "${flag.matchedTerm}").',
+          );
+        }
+      }
+    }
+    reasons.addAll(_record.notes);
+    if (pet == null && _record.notes.isEmpty && _record.flags.isEmpty) {
+      reasons.add('No flagged ingredients or species/age warnings detected.');
+    }
+    return reasons;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final currency = widget.appState.currencySymbol;
     final inCompare = widget.appState.isInCompare(_record.id);
+    final pet = _evaluatedPet;
+    final ageSummary = _buildAgeSuitability(pet);
+    final assessmentReasons = _buildAssessmentReasons(pet);
+
     final warnings = _record.flags
         .where((f) => f.rule.category != IngredientCategory.beneficial)
         .toList();
@@ -70,11 +191,17 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
     final pricePerKg = _record.price?.pricePerKg;
     final pricePer100gProtein =
         _record.price?.pricePer100gProtein(_record.nutrition.crudeProteinPct);
+    final isWide = MediaQuery.of(context).size.width >= 640;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Assessment result'),
         actions: [
+          IconButton(
+            tooltip: 'Edit OCR text',
+            onPressed: _editOcrText,
+            icon: const Icon(Icons.edit_note_outlined),
+          ),
           IconButton(
             tooltip: _record.isFavorite ? 'Remove favorite' : 'Favorite',
             onPressed: _toggleFavorite,
@@ -95,11 +222,11 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
+          constraints: const BoxConstraints(maxWidth: 780),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
-              // Score & verdict summary card
+              // 1. Product Name, Score & Verdict
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -192,20 +319,20 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                               child: Text('General (no pet profile)'),
                             ),
                             ...widget.appState.pets.map(
-                              (pet) => DropdownMenuItem(
-                                value: pet.id,
+                              (p) => DropdownMenuItem(
+                                value: p.id,
                                 child: Text(
-                                  '${pet.name} (${pet.species.label}, '
-                                  '${pet.lifeStage.labelForSpecies(pet.species)})',
+                                  '${p.name} (${p.species.label}, '
+                                  '${p.lifeStage.labelForSpecies(p.species)})',
                                 ),
                               ),
                             ),
                           ],
                           onChanged: (petId) {
-                            final pet = widget.appState.pets
+                            final selected = widget.appState.pets
                                 .where((p) => p.id == petId)
                                 .firstOrNull;
-                            _reevaluateForPet(pet);
+                            _reevaluateForPet(selected);
                           },
                         ),
                       ],
@@ -213,48 +340,36 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
-              // Notes (species mismatch, age mismatch, allergies)
-              if (_record.notes.isNotEmpty) ...[
-                Card(
-                  color: colors.errorContainer.withValues(alpha: 0.35),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Assessment notes',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 8),
-                        ..._record.notes.map(
-                          (note) => Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Icon(Icons.priority_high, size: 16),
-                                const SizedBox(width: 6),
-                                Expanded(child: Text(note)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+              // 2. Age Suitability
+              Text(
+                'Age suitability',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                color: ageSummary.color.withValues(alpha: 0.10),
+                child: ListTile(
+                  leading: Icon(ageSummary.icon, color: ageSummary.color, size: 28),
+                  title: Text(
+                    ageSummary.title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: ageSummary.color,
                     ),
                   ),
+                  subtitle: Text(ageSummary.detail),
                 ),
-                const SizedBox(height: 12),
-              ],
+              ),
+              const SizedBox(height: 16),
 
-              // Nutrition & Price grid
+              // 3. Protein, Moisture & Price
               Text(
-                'Protein, moisture & price value',
+                'Protein, moisture & price',
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
@@ -265,11 +380,10 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount:
-                      MediaQuery.of(context).size.width >= 600 ? 4 : 2,
+                  crossAxisCount: isWide ? 3 : 2,
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
-                  mainAxisExtent: 126,
+                  mainAxisExtent: 136,
                 ),
                 children: [
                   MetricTile(
@@ -287,7 +401,29 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                     ),
                     icon: Icons.science_outlined,
                     subtitle: _record.nutrition.isMoistureEstimated
-                        ? 'Moisture estimated'
+                        ? 'Est. moisture'
+                        : null,
+                  ),
+                  MetricTile(
+                    label: 'Moisture',
+                    value: AppFormatters.percent(
+                      _record.nutrition.effectiveMoisturePct,
+                      estimated: _record.nutrition.isMoistureEstimated,
+                    ),
+                    icon: Icons.water_drop_outlined,
+                    subtitle: _record.nutrition.isMoistureEstimated
+                        ? (_record.nutrition.isWetFood ? 'Wet default' : 'Dry default')
+                        : 'From label',
+                  ),
+                  MetricTile(
+                    label: 'Pack price',
+                    value: AppFormatters.currency(
+                      _record.price?.price,
+                      symbol: currency,
+                    ),
+                    icon: Icons.sell_outlined,
+                    subtitle: _record.price != null
+                        ? AppFormatters.weightKg(_record.price!.weightKg)
                         : null,
                   ),
                   MetricTile(
@@ -307,7 +443,7 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Warnings section
+              // 4. Warnings
               Text(
                 'Ingredient warnings (${warnings.length})',
                 style: Theme.of(context)
@@ -340,6 +476,103 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                 const SizedBox(height: 8),
                 ...beneficial.map((f) => IngredientFlagTile(flag: f)),
               ],
+              const SizedBox(height: 16),
+
+              // 5. Transparent Assessment Reasons
+              Text(
+                'Why this rating? (Assessment breakdown)',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ...assessmentReasons.map(
+                        (reason) => Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.subdirectory_arrow_right, size: 16),
+                              const SizedBox(width: 6),
+                              Expanded(child: Text(reason)),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Divider(height: 20),
+                      Text(
+                        'Final score: ${_record.suitabilityScore}/100 → ${_record.suitabilityVerdict.label}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 6. Extracted Ingredients
+              Text(
+                'Extracted ingredients (${_record.parsedIngredients.length})',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: _record.parsedIngredients.isEmpty
+                      ? const Text('No individual ingredients extracted yet.')
+                      : Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: _record.parsedIngredients
+                              .map((item) => Chip(label: Text(item)))
+                              .toList(),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 7. Raw OCR Text with Edit button
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Raw OCR / label text',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  TextButton.icon(
+                    onPressed: _editOcrText,
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Edit text'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Card(
+                color: colors.surfaceContainerHighest.withValues(alpha: 0.45),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(
+                    _record.rawLabelText.isEmpty
+                        ? 'No raw label text saved.'
+                        : _record.rawLabelText,
+                    style: const TextStyle(fontSize: 13, height: 1.4),
+                  ),
+                ),
+              ),
 
               const SizedBox(height: 14),
               Card(
@@ -358,6 +591,72 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
       ),
     );
   }
+}
+
+class _EditOcrTextDialog extends StatefulWidget {
+  const _EditOcrTextDialog({required this.initialText});
+
+  final String initialText;
+
+  @override
+  State<_EditOcrTextDialog> createState() => _EditOcrTextDialogState();
+}
+
+class _EditOcrTextDialogState extends State<_EditOcrTextDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialText);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit OCR / label text'),
+      content: SizedBox(
+        width: 520,
+        child: TextField(
+          controller: _controller,
+          minLines: 5,
+          maxLines: 12,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Raw extracted text',
+            hintText: 'Correct any OCR typos in ingredients or % values...',
+            alignLabelWithHint: true,
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton.icon(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          icon: const Icon(Icons.refresh),
+          label: const Text('Re-analyze'),
+        ),
+      ],
+    );
+  }
+}
+
+class _AgeSuitabilitySummary {
+  const _AgeSuitabilitySummary({
+    required this.title,
+    required this.detail,
+    required this.color,
+    required this.icon,
+  });
+
+  final String title;
+  final String detail;
+  final Color color;
+  final IconData icon;
 }
 
 /// Extension helper so callers can push ScanResultScreen directly.
