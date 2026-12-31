@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [a4b2ff3] - 2026-12-31 13:14:42 IST
+
+- **Progression**: `9ba7487` --> `2e2716c` --> `a4b2ff3`
+- **Old Commit Hash**: `2e2716c`
+- **New Commit Hash**: `a4b2ff3`
+- **Timestamp (IST)**: `2026-12-31 13:14:42 IST`
+- **Commit Message**: `feat(result): show moisture, age suitability, reasons, extracted ingredients, and OCR editor`
+
+### Progression Summary
+Enhanced `ScanResultScreen` to display product name, extracted ingredient chips, crude & dry-matter protein, moisture (with estimated indicator), pack price / price per kg / price per 100g protein, ingredient warnings, explicit age suitability match card, and transparent point-by-point assessment reasons.
+Added stateful `_EditOcrTextDialog` so users can edit raw OCR/label text, re-run `AnalyzerService`, and persist updated results locally without disposal issues.
+Fixed trailing-period trimming in `LabelParserService.extractIngredients` and increased metric tile grid height to avoid overflow.
+Added `test/scan_result_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (16/16 passing).
+
+### Keylogger Report
+Three session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), and `2026-12-31__13-00-02.log` (457 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [9ba7487] - 2026-12-31 13:05:25 IST
 
 - **Progression**: `045b9a0` --> `7993203` --> `9ba7487`
