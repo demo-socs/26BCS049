@@ -127,7 +127,50 @@ class AppState extends ChangeNotifier {
 
   Future<void> addScan(ScanRecord record) async {
     _scans.insert(0, record);
+    _scans.sort((a, b) => b.scannedAt.compareTo(a.scannedAt));
     await _storage?.saveScans(_scans);
+    notifyListeners();
+  }
+
+  Future<void> updateScan(ScanRecord updated) async {
+    final idx = _scans.indexWhere((s) => s.id == updated.id);
+    if (idx < 0) return;
+    _scans[idx] = updated;
+    await _storage?.saveScans(_scans);
+    notifyListeners();
+  }
+
+  List<ScanRecord> queryScans({
+    String? query,
+    Species? species,
+    SuitabilityVerdict? verdict,
+    bool favoritesOnly = false,
+    String? petId,
+  }) {
+    final q = query?.trim().toLowerCase() ?? '';
+    return _scans.where((scan) {
+      if (favoritesOnly && !scan.isFavorite) return false;
+      if (species != null && scan.targetSpecies != species) return false;
+      if (verdict != null && scan.suitabilityVerdict != verdict) return false;
+      if (petId != null && scan.evaluatedPetId != petId) return false;
+      if (q.isNotEmpty) {
+        final inName = scan.productName.toLowerCase().contains(q);
+        final inBrand = scan.brand.toLowerCase().contains(q);
+        final inIngredients =
+            scan.parsedIngredients.any((i) => i.toLowerCase().contains(q));
+        if (!inName && !inBrand && !inIngredients) return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  String? exportBackupJson() => _storage?.exportBackupJson();
+
+  Future<void> clearAllData() async {
+    _pets.clear();
+    _scans.clear();
+    _compareIds.clear();
+    await _storage?.clearAllData();
     notifyListeners();
   }
 

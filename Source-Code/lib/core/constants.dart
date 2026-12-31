@@ -3,6 +3,8 @@ abstract final class AppConstants {
   static const appTagline = 'Pet food scanner for dogs & cats';
 
   // Local storage keys (SharedPreferences)
+  static const storageSchemaVersionKey = 'pawscan_schema_version';
+  static const storageSchemaVersion = 1;
   static const petsStorageKey = 'pawscan_pets_v1';
   static const scansStorageKey = 'pawscan_scans_v1';
   static const compareIdsStorageKey = 'pawscan_compare_ids_v1';
