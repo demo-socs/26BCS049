@@ -1,3 +1,6 @@
+import 'ocr_engine_stub.dart'
+    if (dart.library.io) 'ocr_engine_io.dart';
+
 /// Result returned by an OCR extraction attempt.
 class OcrResult {
   const OcrResult({
@@ -17,14 +20,14 @@ class OcrResult {
       OcrResult(text: '', isSuccess: false, errorMessage: message);
 }
 
-/// Abstract OCR engine interface so on-device ML Kit can be plugged in on
-/// Android while web/tests remain 100% decoupled and offline.
+/// Abstract OCR engine interface so on-device ML Kit runs on Android/iOS
+/// while web/tests remain 100% decoupled and offline.
 abstract class OcrEngine {
   bool get isSupportedOnCurrentPlatform;
   Future<OcrResult> recognizeText(String imagePath);
 }
 
-/// Default fallback engine used until platform ML Kit plugin is wired.
+/// Default fallback engine used on web or unsupported platforms.
 class ManualFallbackOcrEngine implements OcrEngine {
   const ManualFallbackOcrEngine();
 
@@ -41,7 +44,8 @@ class ManualFallbackOcrEngine implements OcrEngine {
 
 /// Modular service for extracting pet food label text without paid APIs.
 class OcrService {
-  const OcrService({this._engine = const ManualFallbackOcrEngine()});
+  OcrService({OcrEngine? engine})
+      : _engine = engine ?? createPlatformOcrEngine();
 
   final OcrEngine _engine;
 

@@ -108,16 +108,39 @@ class _ScanScreenState extends State<ScanScreen> {
       setState(() {
         _imageBytes = picked!.bytes;
         _imageName = picked.name;
-        _processingStatus = 'Processing image for label preview...';
+        _processingStatus = widget.appState.ocrService.isCameraOcrAvailable
+            ? 'Running on-device ML Kit OCR...'
+            : 'Processing image for label preview...';
       });
 
-      // Attempt decoupled OCR engine extraction when supported
+      // Attempt decoupled on-device OCR engine extraction when supported
+      String ocrNote = '';
       if (picked.path.isNotEmpty &&
           widget.appState.ocrService.isCameraOcrAvailable) {
         final ocrResult =
             await widget.appState.ocrService.extractTextFromImage(picked.path);
         if (ocrResult.isSuccess && ocrResult.text.trim().isNotEmpty) {
-          _labelCtrl.text = ocrResult.text.trim();
+          final text = ocrResult.text.trim();
+          _labelCtrl.text = text;
+          final parsed =
+              widget.appState.analyzer.parser.parse(text, isWetFood: _isWetFood);
+          if (_weightCtrl.text.trim().isEmpty &&
+              parsed.detectedWeightKg != null) {
+            _weightCtrl.text = parsed.detectedWeightKg!.toStringAsFixed(
+              parsed.detectedWeightKg! < 1 ? 3 : 2,
+            );
+          }
+          if (_proteinCtrl.text.trim().isEmpty &&
+              parsed.nutrition.crudeProteinPct != null) {
+            _proteinCtrl.text = parsed.nutrition.crudeProteinPct!.toString();
+          }
+          if (_moistureCtrl.text.trim().isEmpty &&
+              parsed.nutrition.moisturePct != null) {
+            _moistureCtrl.text = parsed.nutrition.moisturePct!.toString();
+          }
+          ocrNote = 'Extracted ${parsed.ingredients.length} ingredient(s).';
+        } else if (ocrResult.errorMessage != null) {
+          ocrNote = ocrResult.errorMessage!;
         }
       }
 
@@ -127,6 +150,11 @@ class _ScanScreenState extends State<ScanScreen> {
         _processingStatus = '';
         _uploadedSuccessfully = true;
       });
+      if (ocrNote.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ocrNote)),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -187,7 +215,10 @@ class _ScanScreenState extends State<ScanScreen> {
     }
 
     final priceVal = double.tryParse(_priceCtrl.text.trim());
-    final weightVal = double.tryParse(_weightCtrl.text.trim());
+    final parsed =
+        widget.appState.analyzer.parser.parse(raw, isWetFood: _isWetFood);
+    final weightVal =
+        double.tryParse(_weightCtrl.text.trim()) ?? parsed.detectedWeightKg;
     final priceMetrics = (priceVal != null &&
             priceVal > 0 &&
             weightVal != null &&
@@ -201,8 +232,6 @@ class _ScanScreenState extends State<ScanScreen> {
 
     final proteinOverride = double.tryParse(_proteinCtrl.text.trim());
     final moistureOverride = double.tryParse(_moistureCtrl.text.trim());
-    final parsed =
-        widget.appState.analyzer.parser.parse(raw, isWetFood: _isWetFood);
     final nutrition = (proteinOverride != null || moistureOverride != null)
         ? NutritionMetrics(
             crudeProteinPct: proteinOverride ?? parsed.nutrition.crudeProteinPct,

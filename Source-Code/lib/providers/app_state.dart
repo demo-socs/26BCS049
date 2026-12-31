@@ -11,8 +11,8 @@ class AppState extends ChangeNotifier {
   AppState({
     this._storage,
     this.analyzer = const AnalyzerService(),
-    this.ocrService = const OcrService(),
-  });
+    OcrService? ocrService,
+  }) : ocrService = ocrService ?? OcrService();
 
   final LocalStorageService? _storage;
   final AnalyzerService analyzer;

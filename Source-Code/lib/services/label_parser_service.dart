@@ -7,33 +7,50 @@ class ParsedLabel {
     required this.nutrition,
     this.detectedSpecies,
     this.detectedLifeStage = LifeStage.unknown,
+    this.detectedLifeStageText,
+    this.detectedWeightKg,
   });
 
   final List<String> ingredients;
   final NutritionMetrics nutrition;
   final Species? detectedSpecies;
   final LifeStage detectedLifeStage;
+
+  /// Raw life-stage phrase extracted from OCR text, or null if absent.
+  final String? detectedLifeStageText;
+
+  /// Pack weight in kg extracted from OCR text, or null if absent (never invented).
+  final double? detectedWeightKg;
 }
 
 /// Offline rule-based parser for pet food ingredient labels and guaranteed analysis.
+/// Extracts ingredients, protein %, moisture %, fat %, fiber %, pack weight,
+/// species, and life-stage text strictly from present values without inventing
+/// missing numbers.
 class LabelParserService {
   const LabelParserService();
 
   ParsedLabel parse(String rawText, {bool isWetFood = false}) {
     final normalized = rawText.replaceAll('\n', ' ').trim();
     final lower = normalized.toLowerCase();
+    final (stage, stageText) = _detectLifeStage(normalized, lower);
 
     return ParsedLabel(
       ingredients: extractIngredients(normalized),
       nutrition: NutritionMetrics(
         crudeProteinPct: _extractPercent(lower, ['crude protein', 'protein']),
         crudeFatPct: _extractPercent(lower, ['crude fat', 'fat']),
-        crudeFiberPct: _extractPercent(lower, ['crude fiber', 'crude fibre', 'fiber', 'fibre']),
+        crudeFiberPct: _extractPercent(
+          lower,
+          ['crude fiber', 'crude fibre', 'fiber', 'fibre'],
+        ),
         moisturePct: _extractPercent(lower, ['moisture']),
         isWetFood: isWetFood || lower.contains('wet food') || lower.contains('gravy'),
       ),
       detectedSpecies: _detectSpecies(lower),
-      detectedLifeStage: _detectLifeStage(lower),
+      detectedLifeStage: stage,
+      detectedLifeStageText: stageText,
+      detectedWeightKg: extractWeightKg(lower),
     );
   }
 
@@ -48,7 +65,7 @@ class LabelParserService {
     }
 
     final stopMatch = RegExp(
-      r'(guaranteed analysis|nutritional info|feeding guide|calories|metabolizable)',
+      r'(guaranteed analysis|nutritional info|feeding guide|calories|metabolizable|net\s*(?:wt|weight))',
       caseSensitive: false,
     ).firstMatch(section);
     if (stopMatch != null) {
@@ -62,6 +79,36 @@ class LabelParserService {
         .toList();
 
     return parts;
+  }
+
+  /// Extracts pack weight in kilograms from text like "Net Wt 3 kg", "85 g", "4.4 lb".
+  /// Returns null when no weight is present.
+  double? extractWeightKg(String lowerText) {
+    if (lowerText.trim().isEmpty) return null;
+
+    final match = RegExp(
+      r'(?:net\s*(?:wt|weight)\.?\s*[:\-]?\s*)?(\d+(?:\.\d+)?)\s*(kg|kgs|kilograms?|g|gm|gms|grams?|lbs?|pounds?|oz)\b',
+      caseSensitive: false,
+    ).firstMatch(lowerText);
+
+    if (match == null) return null;
+    final value = double.tryParse(match.group(1) ?? '');
+    if (value == null || value <= 0) return null;
+
+    final unit = (match.group(2) ?? '').toLowerCase();
+    if (unit.startsWith('kg') || unit.startsWith('kilo')) {
+      return value;
+    }
+    if (unit.startsWith('g')) {
+      return value / 1000.0;
+    }
+    if (unit.startsWith('lb') || unit.startsWith('pound')) {
+      return value * 0.45359237;
+    }
+    if (unit == 'oz') {
+      return value * 0.02834952;
+    }
+    return null;
   }
 
   double? _extractPercent(String lowerText, List<String> keywords) {
@@ -91,17 +138,33 @@ class LabelParserService {
     return null;
   }
 
-  LifeStage _detectLifeStage(String lowerText) {
-    if (lowerText.contains('all life stages')) return LifeStage.allStages;
-    if (RegExp(r'\b(puppy|puppies|kitten|kittens|growth)\b').hasMatch(lowerText)) {
-      return LifeStage.puppyKitten;
+  (LifeStage, String?) _detectLifeStage(String original, String lowerText) {
+    final allStages = RegExp(r'all life stages', caseSensitive: false)
+        .firstMatch(original);
+    if (allStages != null) {
+      return (LifeStage.allStages, allStages.group(0));
     }
-    if (RegExp(r'\b(senior|mature|7\+|10\+)\b').hasMatch(lowerText)) {
-      return LifeStage.senior;
+    final growth = RegExp(
+      r'\b(puppy|puppies|kitten|kittens|growth)\b',
+      caseSensitive: false,
+    ).firstMatch(original);
+    if (growth != null) {
+      return (LifeStage.puppyKitten, growth.group(0));
     }
-    if (RegExp(r'\b(adult|maintenance)\b').hasMatch(lowerText)) {
-      return LifeStage.adult;
+    final senior = RegExp(
+      r'\b(senior|mature|7\+|10\+)\b',
+      caseSensitive: false,
+    ).firstMatch(original);
+    if (senior != null) {
+      return (LifeStage.senior, senior.group(0));
     }
-    return LifeStage.unknown;
+    final adult = RegExp(
+      r'\b(adult|maintenance)\b',
+      caseSensitive: false,
+    ).firstMatch(original);
+    if (adult != null) {
+      return (LifeStage.adult, adult.group(0));
+    }
+    return (LifeStage.unknown, null);
   }
 }
