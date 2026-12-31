@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [d0ac3a8] - 2026-12-31 14:26:53 IST
+
+- **Progression**: `9b0ca30` --> `6384769` --> `d0ac3a8`
+- **Old Commit Hash**: `6384769`
+- **New Commit Hash**: `d0ac3a8`
+- **Timestamp (IST)**: `2026-12-31 14:26:53 IST`
+- **Commit Message**: `feat(indicator): add explainable SuitabilityIndicator with reasons and safety disclaimer`
+
+### Progression Summary
+Created `SuitabilityIndicator` widget showing **Suitable**, **Caution** (with reason nuance), or **Insufficient Data** alongside structured pass/warn/fail/unknown checks for ingredient concerns, species match, life-stage match, and nutritional adequacy.
+Used accessible `Text.rich` formatting and included an explicit disclaimer that the indicator never guarantees food safety.
+Integrated `SuitabilityIndicator` into `ScanResultScreen` and added `test/suitability_indicator_test.dart`.
+Verified `flutter analyze` (0 issues) and `flutter test` (33/33 passing).
+
+### Keylogger Report
+Four session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), `2026-12-31__13-00-02.log` (933 bytes), and `2026-12-31__14-09-49.log` (748 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [9b0ca30] - 2026-12-31 13:30:07 IST
 
 - **Progression**: `87085bd` --> `f3d95c9` --> `9b0ca30`
