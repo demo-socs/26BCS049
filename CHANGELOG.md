@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [9ba7487] - 2026-12-31 13:05:25 IST
+
+- **Progression**: `045b9a0` --> `7993203` --> `9ba7487`
+- **Old Commit Hash**: `7993203`
+- **New Commit Hash**: `9ba7487`
+- **Timestamp (IST)**: `2026-12-31 13:05:25 IST`
+- **Commit Message**: `feat(scan): add camera/gallery upload, preview, crop, retake, and status UI`
+
+### Progression Summary
+Added free on-device `image_picker: ^1.2.4` dependency and Android `CAMERA` permission to `AndroidManifest.xml`.
+Created `LabelImagePreview` widget with `Image.memory` preview (Android + Web compatible), interactive crop overlay + sliders (`Apply crop` / `Reset`), Retake/Gallery/Remove actions, processing progress indicator, and `Uploaded successfully` confirmation banner.
+Wired camera capture and gallery upload into `ScanScreen` with decoupled OCR hook and injectable test callback.
+Added `test/label_upload_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (15/15 passing).
+
+### Keylogger Report
+Three session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), and `2026-12-31__13-00-02.log` (34 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [045b9a0] - 2026-12-31 12:59:32 IST
 
 - **Progression**: `33eb3aa` --> `15886d3` --> `045b9a0`
