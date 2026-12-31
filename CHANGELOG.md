@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [87085bd] - 2026-12-31 13:25:44 IST
+
+- **Progression**: `5133eee` --> `c51baa0` --> `87085bd`
+- **Old Commit Hash**: `c51baa0`
+- **New Commit Hash**: `87085bd`
+- **Timestamp (IST)**: `2026-12-31 13:25:44 IST`
+- **Commit Message**: `feat(rules): add verified dog/cat rules, uncertain flags, source citations, and grouped warnings`
+
+### Progression Summary
+Added `IngredientCategory.uncertain` and a `source` citation field to `IngredientRule` in `ingredient_flag.dart`.
+Expanded `ingredient_rules.dart` with verified dog-specific hazards (`xylitol`, `grapes`, `macadamia`, `hops`), cat-specific hazards (`propylene glycol`, toxic essential oils, elevated allium risk), uncertain/ambiguous ingredients (`natural flavor`, unnamed `meat by-products`, unspecified `fish meal`, `modified food starch`), sensitivities/allergens, additives/fillers, and beneficial indicators — each citing its reference source.
+Updated `IngredientFlagTile` to display source citations and grouped `ScanResultScreen` warnings separately into **Known hazards**, **Sensitivities & allergens**, **Uncertain ingredients**, **Additives & fillers**, and **Beneficial indicators**.
+Added `test/ingredient_rules_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (26/26 passing).
+
+### Keylogger Report
+Three session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), and `2026-12-31__13-00-02.log` (845 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [5133eee] - 2026-12-31 13:21:56 IST
 
 - **Progression**: `03eee3a` --> `5fed6c5` --> `5133eee`
