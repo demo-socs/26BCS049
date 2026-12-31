@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [5883bb0] - 2026-12-31 12:47:20 IST
+
+- **Progression**: `96a8f84` --> `8d448aa` --> `5883bb0`
+- **Old Commit Hash**: `8d448aa`
+- **New Commit Hash**: `5883bb0`
+- **Timestamp (IST)**: `2026-12-31 12:47:20 IST`
+- **Commit Message**: `feat(storage): add full offline CRUD, query filters, backup export, and tests`
+
+### Progression Summary
+Enhanced `LocalStorageService` with schema versioning, safe JSON decoding (corruption recovery), granular CRUD for pet profiles and scan records, compare shortlist pruning, and full JSON backup export.
+Added `queryScans` filtering (text query, species, verdict, favorites, pet ID) and `updateScan` / `clearAllData` helpers in `AppState`.
+Added `test/local_storage_test.dart` verifying offline persistence for pet profiles, ingredients, protein, moisture, price, warnings, assessment results, and history ordering/filtering.
+Verified `flutter analyze` (0 issues) and `flutter test` (12/12 passing).
+
+### Keylogger Report
+Two session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes) and `2026-12-31__12-00-00.log` (2,323 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [96a8f84] - 2026-12-31 12:41:14 IST
 
 - **Progression**: `3fa23e7` --> `32d499d` --> `96a8f84`
