@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [045b9a0] - 2026-12-31 12:59:32 IST
+
+- **Progression**: `33eb3aa` --> `15886d3` --> `045b9a0`
+- **Old Commit Hash**: `15886d3`
+- **New Commit Hash**: `045b9a0`
+- **Timestamp (IST)**: `2026-12-31 12:59:32 IST`
+- **Commit Message**: `feat(pets): add custom owner-reported sensitivities, notes display, and tests`
+
+### Progression Summary
+Added custom owner-reported ingredient sensitivity input + chip creation to `PetFormScreen`, so dog and cat owners can record any allergy or sensitivity beyond the preset list.
+Updated `PetsScreen` to display owner-reported sensitivities and health notes clearly alongside name, species, auto-detected life stage, age, and weight.
+Added `test/pet_profiles_test.dart` covering profile creation with custom sensitivities, local `SharedPreferences` persistence, and profile card rendering.
+Verified `flutter analyze` (0 issues) and `flutter test` (14/14 passing).
+
+### Keylogger Report
+Two session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes) and `2026-12-31__12-00-00.log` (2,770 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [33eb3aa] - 2026-12-31 12:54:35 IST
 
 - **Progression**: `62bdd23` --> `e0c2bbc` --> `33eb3aa`
