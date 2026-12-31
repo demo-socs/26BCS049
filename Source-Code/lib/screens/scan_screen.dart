@@ -1,23 +1,45 @@
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/nutrition_metrics.dart';
 import '../providers/app_state.dart';
 import '../routes/app_routes.dart';
 import '../utils/sample_data.dart';
+import '../widgets/label_image_preview.dart';
 import '../widgets/pet_avatar_chip.dart';
 import 'pets_screen.dart';
 import 'scan_result_screen.dart';
 
+class PickedLabelImage {
+  const PickedLabelImage({required this.bytes, required this.name, this.path = ''});
+
+  final Uint8List bytes;
+  final String name;
+  final String path;
+}
+
+typedef LabelImagePickerCallback = Future<PickedLabelImage?> Function(
+  ImageSource source,
+);
+
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key, required this.appState});
+  const ScanScreen({
+    super.key,
+    required this.appState,
+    this.imagePickerOverride,
+  });
 
   final AppState appState;
+  final LabelImagePickerCallback? imagePickerOverride;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
 }
 
 class _ScanScreenState extends State<ScanScreen> {
+  final _picker = ImagePicker();
   final _nameCtrl = TextEditingController();
   final _brandCtrl = TextEditingController();
   final _labelCtrl = TextEditingController();
@@ -26,6 +48,12 @@ class _ScanScreenState extends State<ScanScreen> {
   final _proteinCtrl = TextEditingController();
   final _moistureCtrl = TextEditingController();
   bool _isWetFood = false;
+
+  Uint8List? _imageBytes;
+  String _imageName = '';
+  bool _isProcessing = false;
+  String _processingStatus = '';
+  bool _uploadedSuccessfully = false;
 
   @override
   void dispose() {
@@ -39,7 +67,102 @@ class _ScanScreenState extends State<ScanScreen> {
     super.dispose();
   }
 
-  void _loadSample(String name, String brand, String text, String price, String kg, {bool wet = false}) {
+  Future<void> _pickImage(ImageSource source) async {
+    setState(() {
+      _isProcessing = true;
+      _uploadedSuccessfully = false;
+      _processingStatus = source == ImageSource.camera
+          ? 'Capturing label image...'
+          : 'Uploading image from gallery...';
+    });
+
+    try {
+      PickedLabelImage? picked;
+      final override = widget.imagePickerOverride;
+      if (override != null) {
+        picked = await override(source);
+      } else {
+        final file = await _picker.pickImage(
+          source: source,
+          imageQuality: 90,
+          maxWidth: 2048,
+        );
+        if (file != null) {
+          picked = PickedLabelImage(
+            bytes: await file.readAsBytes(),
+            name: file.name,
+            path: file.path,
+          );
+        }
+      }
+
+      if (!mounted) return;
+      if (picked == null) {
+        setState(() {
+          _isProcessing = false;
+          _processingStatus = '';
+        });
+        return;
+      }
+
+      setState(() {
+        _imageBytes = picked!.bytes;
+        _imageName = picked.name;
+        _processingStatus = 'Processing image for label preview...';
+      });
+
+      // Attempt decoupled OCR engine extraction when supported
+      if (picked.path.isNotEmpty &&
+          widget.appState.ocrService.isCameraOcrAvailable) {
+        final ocrResult =
+            await widget.appState.ocrService.extractTextFromImage(picked.path);
+        if (ocrResult.isSuccess && ocrResult.text.trim().isNotEmpty) {
+          _labelCtrl.text = ocrResult.text.trim();
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _isProcessing = false;
+        _processingStatus = '';
+        _uploadedSuccessfully = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isProcessing = false;
+        _processingStatus = '';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            source == ImageSource.camera
+                ? 'Camera unavailable on this device. Try Gallery upload or paste text.'
+                : 'Could not load image: $e',
+          ),
+        ),
+      );
+    }
+  }
+
+  void _removeImage() {
+    setState(() {
+      _imageBytes = null;
+      _imageName = '';
+      _isProcessing = false;
+      _processingStatus = '';
+      _uploadedSuccessfully = false;
+    });
+  }
+
+  void _loadSample(
+    String name,
+    String brand,
+    String text,
+    String price,
+    String kg, {
+    bool wet = false,
+  }) {
     setState(() {
       _nameCtrl.text = name;
       _brandCtrl.text = brand;
@@ -78,7 +201,8 @@ class _ScanScreenState extends State<ScanScreen> {
 
     final proteinOverride = double.tryParse(_proteinCtrl.text.trim());
     final moistureOverride = double.tryParse(_moistureCtrl.text.trim());
-    final parsed = widget.appState.analyzer.parser.parse(raw, isWetFood: _isWetFood);
+    final parsed =
+        widget.appState.analyzer.parser.parse(raw, isWetFood: _isWetFood);
     final nutrition = (proteinOverride != null || moistureOverride != null)
         ? NutritionMetrics(
             crudeProteinPct: proteinOverride ?? parsed.nutrition.crudeProteinPct,
@@ -108,21 +232,11 @@ class _ScanScreenState extends State<ScanScreen> {
     );
   }
 
-  void _showOcrStatus() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          widget.appState.ocrService.isCameraOcrAvailable
-              ? 'Camera OCR ready.'
-              : 'Camera OCR runs on Android builds. Use paste/edit text or sample labels here.',
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final currency = widget.appState.currencySymbol;
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Scan food label')),
       body: Center(
@@ -131,26 +245,110 @@ class _ScanScreenState extends State<ScanScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  PetAvatarChip(
-                    pet: widget.appState.activePet,
-                    onTap: () => AppRoutes.push(
-                      context,
-                      PetsScreen(appState: widget.appState),
-                    ),
+              // Active pet selector
+              Align(
+                alignment: Alignment.centerLeft,
+                child: PetAvatarChip(
+                  pet: widget.appState.activePet,
+                  onTap: () => AppRoutes.push(
+                    context,
+                    PetsScreen(appState: widget.appState),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: _showOcrStatus,
-                    icon: const Icon(Icons.camera_alt_outlined),
-                    label: const Text('Camera OCR'),
-                  ),
-                ],
+                ),
               ),
               const SizedBox(height: 14),
+
+              // Camera capture & gallery upload card or preview
+              if (_imageBytes != null)
+                LabelImagePreview(
+                  imageBytes: _imageBytes!,
+                  fileName: _imageName,
+                  isProcessing: _isProcessing,
+                  processingStatus: _processingStatus,
+                  uploadedSuccessfully: _uploadedSuccessfully,
+                  onRetakeCamera: () => _pickImage(ImageSource.camera),
+                  onPickGallery: () => _pickImage(ImageSource.gallery),
+                  onRemove: _removeImage,
+                )
+              else
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: colors.primaryContainer,
+                              child: Icon(
+                                Icons.add_a_photo_outlined,
+                                color: colors.onPrimaryContainer,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Label photo capture',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w800),
+                                  ),
+                                  Text(
+                                    'Capture with camera or upload from gallery, then crop around the ingredient list.',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: colors.onSurfaceVariant,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_isProcessing) ...[
+                          const SizedBox(height: 14),
+                          const LinearProgressIndicator(),
+                          const SizedBox(height: 8),
+                          Text(
+                            _processingStatus,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: _isProcessing
+                                  ? null
+                                  : () => _pickImage(ImageSource.camera),
+                              icon: const Icon(Icons.camera_alt_outlined),
+                              label: const Text('Capture photo'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _isProcessing
+                                  ? null
+                                  : () => _pickImage(ImageSource.gallery),
+                              icon: const Icon(Icons.photo_library_outlined),
+                              label: const Text('Upload from gallery'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 16),
+
+              // Quick sample labels
               Text(
                 'Quick-load sample labels',
                 style: Theme.of(context)
