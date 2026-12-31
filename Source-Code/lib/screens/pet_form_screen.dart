@@ -26,6 +26,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
   late final TextEditingController _ageMonthsCtrl;
   late final TextEditingController _weightKgCtrl;
   late final TextEditingController _notesCtrl;
+  late final TextEditingController _customSensitivityCtrl;
   late Species _species;
   late Set<String> _allergies;
   late bool _isActive;
@@ -43,6 +44,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
       text: p != null ? p.weightKg.toString() : '5',
     );
     _notesCtrl = TextEditingController(text: p?.healthNotes ?? '');
+    _customSensitivityCtrl = TextEditingController();
     _species = p?.species ?? Species.dog;
     _allergies = {...?p?.allergies};
     _isActive = p?.isActive ?? widget.appState.pets.isEmpty;
@@ -55,7 +57,18 @@ class _PetFormScreenState extends State<PetFormScreen> {
     _ageMonthsCtrl.dispose();
     _weightKgCtrl.dispose();
     _notesCtrl.dispose();
+    _customSensitivityCtrl.dispose();
     super.dispose();
+  }
+
+  void _addCustomSensitivity() {
+    final text = _customSensitivityCtrl.text.trim();
+    if (text.isEmpty) return;
+    final normalized = text[0].toUpperCase() + text.substring(1);
+    setState(() {
+      _allergies.add(normalized);
+      _customSensitivityCtrl.clear();
+    });
   }
 
   PetProfile _buildPreviewPet() {
@@ -202,7 +215,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Known allergies & sensitivities',
+                  'Owner-reported ingredient sensitivities',
                   style: Theme.of(context)
                       .textTheme
                       .titleSmall
@@ -212,7 +225,10 @@ class _PetFormScreenState extends State<PetFormScreen> {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: AppConstants.commonAllergens.map((allergen) {
+                  children: {
+                    ...AppConstants.commonAllergens,
+                    ..._allergies,
+                  }.map((allergen) {
                     final selected = _allergies.contains(allergen);
                     return FilterChip(
                       label: Text(allergen),
@@ -228,6 +244,28 @@ class _PetFormScreenState extends State<PetFormScreen> {
                       },
                     );
                   }).toList(),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _customSensitivityCtrl,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _addCustomSensitivity(),
+                        decoration: const InputDecoration(
+                          labelText: 'Add custom sensitivity',
+                          hintText: 'e.g. Pea protein, Turkey, Red 40',
+                          prefixIcon: Icon(Icons.add_alert_outlined),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.tonal(
+                      onPressed: _addCustomSensitivity,
+                      child: const Text('Add'),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 TextFormField(

@@ -173,10 +173,20 @@ class PetsScreen extends StatelessWidget {
                                           size: 14,
                                           color: AppTheme.avoidColor,
                                         ),
-                                        label: Text('Allergy: $a'),
+                                        label: Text('Sensitivity: $a'),
                                       ),
                                     )
                                     .toList(),
+                              ),
+                            ],
+                            if (pet.healthNotes.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                'Notes: ${pet.healthNotes}',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: colors.onSurfaceVariant),
                               ),
                             ],
                             const SizedBox(height: 12),
