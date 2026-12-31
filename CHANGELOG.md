@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [7a71745] - 2026-12-31 14:48:26 IST
+
+- **Progression**: `d0ac3a8` --> `5204f28` --> `7a71745`
+- **Old Commit Hash**: `5204f28`
+- **New Commit Hash**: `7a71745`
+- **Timestamp (IST)**: `2026-12-31 14:48:26 IST`
+- **Commit Message**: `feat(nutrition): calculate dry-matter protein only from confirmed valid data and label missing fields`
+
+### Progression Summary
+Updated `NutritionMetrics` to stop inventing default moisture percentages; `dryMatterProteinPct` and `dryMatterFatPct` now compute strictly when confirmed valid protein/fat and moisture values exist (`0 <= moisture < 100`, `protein + moisture <= 100`).
+Added `hasConfirmedProtein`, `hasConfirmedMoisture`, `hasValidDryMatterInputs`, and `missingNutritionFields` helpers.
+Updated `ScanResultScreen` and `CompareScreen` to label every metric clearly as **Confirmed**, **Calculated**, or **Missing** (with a missing nutrition summary line when fields are absent).
+Added `test/nutrition_metrics_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (36/36 passing).
+
+### Keylogger Report
+Four session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), `2026-12-31__13-00-02.log` (933 bytes), and `2026-12-31__14-09-49.log` (1,705 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [d0ac3a8] - 2026-12-31 14:26:53 IST
 
 - **Progression**: `9b0ca30` --> `6384769` --> `d0ac3a8`
