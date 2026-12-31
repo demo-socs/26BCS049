@@ -104,7 +104,12 @@ class AppState extends ChangeNotifier {
     } else {
       _pets.add(normalized);
     }
+    // Recalculate assessments for scans linked to this pet when its profile changes.
+    final changedScans = _recalculateScansForPet(normalized);
     await _storage?.savePets(_pets);
+    if (changedScans) {
+      await _storage?.saveScans(_scans);
+    }
     notifyListeners();
   }
 
@@ -121,8 +126,73 @@ class AppState extends ChangeNotifier {
     if (_pets.isNotEmpty && !_pets.any((p) => p.isActive)) {
       _pets[0] = _pets[0].copyWith(isActive: true);
     }
+    // Recalculate any scans that referenced the deleted pet as general scans.
+    var updatedAny = false;
+    for (var i = 0; i < _scans.length; i++) {
+      if (_scans[i].evaluatedPetId == petId) {
+        _scans[i] = analyzer.reevaluateForPet(_scans[i], null);
+        updatedAny = true;
+      }
+    }
     await _storage?.savePets(_pets);
+    if (updatedAny) {
+      await _storage?.saveScans(_scans);
+    }
     notifyListeners();
+  }
+
+  bool _recalculateScansForPet(PetProfile pet) {
+    var updatedAny = false;
+    for (var i = 0; i < _scans.length; i++) {
+      if (_scans[i].evaluatedPetId == pet.id) {
+        _scans[i] = analyzer.reevaluateForPet(_scans[i], pet);
+        updatedAny = true;
+      }
+    }
+    return updatedAny;
+  }
+
+  /// Recalculates all saved scans against the latest ingredient rules and pet profiles.
+  Future<void> recalculateAllScans() async {
+    if (_scans.isEmpty) return;
+    for (var i = 0; i < _scans.length; i++) {
+      final scan = _scans[i];
+      final pet = scan.evaluatedPetId == null
+          ? null
+          : _pets.where((p) => p.id == scan.evaluatedPetId).firstOrNull;
+      _scans[i] = analyzer.reevaluateForPet(scan, pet);
+    }
+    await _storage?.saveScans(_scans);
+    notifyListeners();
+  }
+
+  /// Rescans a single saved record using current rules and its linked (or active) pet.
+  Future<ScanRecord?> rescanRecord(String scanId) async {
+    final idx = _scans.indexWhere((s) => s.id == scanId);
+    if (idx < 0) return null;
+    final scan = _scans[idx];
+    final pet = scan.evaluatedPetId != null
+        ? _pets.where((p) => p.id == scan.evaluatedPetId).firstOrNull
+        : activePet;
+    final updated = analyzer
+        .analyze(
+          id: scan.id,
+          productName: scan.productName,
+          brand: scan.brand,
+          rawLabelText: scan.rawLabelText,
+          pet: pet,
+          price: scan.price,
+          isWetFood: scan.nutrition.isWetFood,
+        )
+        .copyWith(
+          isFavorite: scan.isFavorite,
+          scannedAt: DateTime.now(),
+        );
+    _scans[idx] = updated;
+    _scans.sort((a, b) => b.scannedAt.compareTo(a.scannedAt));
+    await _storage?.saveScans(_scans);
+    notifyListeners();
+    return updated;
   }
 
   Future<void> addScan(ScanRecord record) async {

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/pet_profile.dart';
+import '../models/scan_record.dart';
 import '../providers/app_state.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
@@ -55,6 +56,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
   }
 
+  Future<void> _editProductDialog(AppState state, ScanRecord scan) async {
+    final result = await showDialog<(String, String)>(
+      context: context,
+      builder: (_) => _EditProductMetaDialog(
+        initialName: scan.productName,
+        initialBrand: scan.brand,
+      ),
+    );
+    if (result == null) return;
+    final (name, brand) = result;
+    await state.updateScan(scan.copyWith(productName: name, brand: brand));
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = widget.appState;
@@ -82,12 +96,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
           appBar: AppBar(
             title: const Text('Scan history'),
             actions: [
-              if (state.scans.isNotEmpty)
+              if (state.scans.isNotEmpty) ...[
+                IconButton(
+                  tooltip: 'Recalculate all with latest rules & pets',
+                  onPressed: () async {
+                    await state.recalculateAllScans();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Recalculated all saved scans.'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.refresh),
+                ),
                 IconButton(
                   tooltip: 'Clear all history',
                   onPressed: () => _confirmClearAll(state),
                   icon: const Icon(Icons.delete_sweep_outlined),
                 ),
+              ],
             ],
           ),
           body: Center(
@@ -203,11 +232,51 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                         scan.suitabilityVerdict,
                                         compact: true,
                                       ),
-                                      IconButton(
-                                        tooltip: 'Delete scan',
-                                        onPressed: () =>
-                                            state.deleteScan(scan.id),
-                                        icon: const Icon(Icons.delete_outline),
+                                      PopupMenuButton<String>(
+                                        tooltip: 'Product actions',
+                                        onSelected: (action) async {
+                                          if (action == 'save') {
+                                            await state.toggleFavorite(scan.id);
+                                          } else if (action == 'edit') {
+                                            await _editProductDialog(state, scan);
+                                          } else if (action == 'rescan') {
+                                            final updated =
+                                                await state.rescanRecord(scan.id);
+                                            if (updated != null && context.mounted) {
+                                              await AppRoutes.push(
+                                                context,
+                                                ScanResultScreen(
+                                                  appState: state,
+                                                  record: updated,
+                                                ),
+                                              );
+                                            }
+                                          } else if (action == 'delete') {
+                                            await state.deleteScan(scan.id);
+                                          }
+                                        },
+                                        itemBuilder: (_) => [
+                                          PopupMenuItem(
+                                            value: 'save',
+                                            child: Text(
+                                              scan.isFavorite
+                                                  ? 'Remove from saved'
+                                                  : 'Save product',
+                                            ),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 'edit',
+                                            child: Text('Edit name / brand'),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 'rescan',
+                                            child: Text('Rescan'),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: 'delete',
+                                            child: Text('Delete'),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
@@ -222,6 +291,68 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _EditProductMetaDialog extends StatefulWidget {
+  const _EditProductMetaDialog({
+    required this.initialName,
+    required this.initialBrand,
+  });
+
+  final String initialName;
+  final String initialBrand;
+
+  @override
+  State<_EditProductMetaDialog> createState() => _EditProductMetaDialogState();
+}
+
+class _EditProductMetaDialogState extends State<_EditProductMetaDialog> {
+  late final TextEditingController _nameCtrl =
+      TextEditingController(text: widget.initialName);
+  late final TextEditingController _brandCtrl =
+      TextEditingController(text: widget.initialBrand);
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _brandCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit product details'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _nameCtrl,
+            decoration: const InputDecoration(labelText: 'Product name'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _brandCtrl,
+            decoration: const InputDecoration(labelText: 'Brand'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final name = _nameCtrl.text.trim();
+            if (name.isEmpty) return;
+            Navigator.pop(context, (name, _brandCtrl.text.trim()));
+          },
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }
