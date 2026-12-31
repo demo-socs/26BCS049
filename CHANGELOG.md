@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [Final Release v1.0.0] - 2026-12-31 15:57:14 IST
+
+- **Progression**: `e9308bb` --> `383607f` --> `Final Release v1.0.0`
+- **Old Commit Hash**: `383607f`
+- **Timestamp (IST)**: `2026-12-31 15:57:14 IST`
+- **Commit Message**: `release(v1.0.0): build PetFood-Scanner.apk, fix R8/lintVital, update README and CHANGELOG`
+
+### Progression Summary
+Built and verified the release Android APK (`flutter build apk --release`) saved at `apk/PetFood-Scanner.apk` (`84,298,668 bytes` / `80.39 MB`, SHA-256 `BD4736284B740F9936FE529BEE1F43B94A9CBEEC8DDBAFD78CDCDE8DC4429F8A`).
+Added `Source-Code/android/app/proguard-rules.pro` (`-dontwarn` for unused optional ML Kit scripts) and disabled JDK-17-incompatible AGP 9.3.1 `lintVital` release tasks in `android/build.gradle.kts` and `android/app/build.gradle.kts`.
+Verified APK metadata via `aapt dump badging` (`com.example.rainwater_calculator`, label `PawScan`, `minSdk 24`, `targetSdk 36`, `CAMERA` permission).
+Updated `README.md` and `CHANGELOG.md` with actual build, analyze (0 issues), and test (48/48 passing) results.
+
+### Keylogger Report
+Five session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), `2026-12-31__13-00-02.log` (933 bytes), `2026-12-31__14-09-49.log` (2,270 bytes), and `2026-12-31__15-00-54.log` (1,190 bytes).
+Raw keylogger log contents were not read, displayed, or staged (excluded by `.gitignore` and privacy safeguards).
+
+---
+
 ## [e9308bb] - 2026-12-31 15:38:24 IST
 
 - **Progression**: `a89da69` --> `870b81e` --> `e9308bb`
