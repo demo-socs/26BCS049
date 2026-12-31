@@ -10,6 +10,7 @@ import '../utils/formatters.dart';
 import '../widgets/ingredient_flag_tile.dart';
 import '../widgets/metric_tile.dart';
 import '../widgets/safety_badge.dart';
+import '../widgets/suitability_indicator.dart';
 
 class ScanResultScreen extends StatefulWidget {
   const ScanResultScreen({
@@ -366,6 +367,10 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 14),
+
+              // 1.5 Explainable Suitability Indicator
+              SuitabilityIndicator(record: _record, pet: pet),
               const SizedBox(height: 14),
 
               // 2. Age Suitability

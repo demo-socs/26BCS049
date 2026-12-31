@@ -92,7 +92,7 @@ void main() {
     );
     await tester.ensureVisible(find.text('Daily Dog Kibble'));
     await tester.pumpAndSettle();
-    expect(find.text('Suitable'), findsOneWidget);
+    expect(find.text('Suitable'), findsWidgets);
     expect(find.text('Age match for Bruno'), findsOneWidget);
   });
 }
