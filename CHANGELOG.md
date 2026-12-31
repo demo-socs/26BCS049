@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [c400f06] - 2026-12-31 14:59:54 IST
+
+- **Progression**: `902ce37` --> `db7db9c` --> `c400f06`
+- **Old Commit Hash**: `db7db9c`
+- **New Commit Hash**: `c400f06`
+- **Timestamp (IST)**: `2026-12-31 14:59:54 IST`
+- **Commit Message**: `feat(history): add edit/rescan actions and auto-recalculate on pet profile changes`
+
+### Progression Summary
+Updated `AppState.upsertPet` and `AppState.deletePet` to automatically recalculate and persist assessments for any saved scans linked to the modified or deleted pet profile.
+Added `recalculateAllScans()` and `rescanRecord(scanId)` to re-evaluate saved products against the latest ingredient rules and pet profiles.
+Added a **Product actions** menu (**Save/Unsave**, **Edit name / brand**, **Rescan**, **Delete**) and a **Recalculate all** AppBar action in `HistoryScreen`.
+Added `test/history_recalc_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (43/43 passing).
+
+### Keylogger Report
+Four session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), `2026-12-31__13-00-02.log` (933 bytes), and `2026-12-31__14-09-49.log` (2,270 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [902ce37] - 2026-12-31 14:56:36 IST
 
 - **Progression**: `ca7adb2` --> `fab4a26` --> `902ce37`
