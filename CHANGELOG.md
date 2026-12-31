@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [62bdd23] - 2026-12-31 12:51:58 IST
+
+- **Progression**: `5883bb0` --> `3c89205` --> `62bdd23`
+- **Old Commit Hash**: `3c89205`
+- **New Commit Hash**: `62bdd23`
+- **Timestamp (IST)**: `2026-12-31 12:51:58 IST`
+- **Commit Message**: `feat(ui): build responsive Material 3 UI with all interactive PawScan screens`
+
+### Progression Summary
+Upgraded `AppTheme` to a pet-themed Material 3 palette (teal + warm amber accents, light/dark modes, 48dp accessible button targets, styled inputs/cards/chips/navigation).
+Made `PawScanApp` responsive with bottom `NavigationBar` on compact screens and `NavigationRail` on wide screens (>= 720px).
+Implemented full interactive screens: `DashboardScreen`, `PetsScreen` + `PetFormScreen`, `ScanScreen` + `ScanResultScreen`, `CompareScreen`, `HistoryScreen`, and searchable `GuideScreen`.
+Fixed `MetricTile` layout overflow using fixed `mainAxisExtent`; verified `flutter analyze` (0 issues) and `flutter test` (12/12 passing).
+
+### Keylogger Report
+Two session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes) and `2026-12-31__12-00-00.log` (2,488 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [5883bb0] - 2026-12-31 12:47:20 IST
 
 - **Progression**: `96a8f84` --> `8d448aa` --> `5883bb0`
