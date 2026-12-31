@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [96a8f84] - 2026-12-31 12:41:14 IST
+
+- **Progression**: `3fa23e7` --> `32d499d` --> `96a8f84`
+- **Old Commit Hash**: `32d499d`
+- **New Commit Hash**: `96a8f84`
+- **Timestamp (IST)**: `2026-12-31 12:41:14 IST`
+- **Commit Message**: `feat(arch): build modular PawScan models, services, OCR, rules, and UI shell`
+
+### Progression Summary
+Created modular Flutter architecture under `Source-Code/lib/` covering `core/`, `models/`, `services/`, `providers/`, `routes/`, `theme/`, `utils/`, `widgets/`, and `screens/`.
+Added curated offline dog/cat `ingredient_rules.dart`, `LocalStorageService` (`shared_preferences`), decoupled `OcrService`, `LabelParserService`, and `AnalyzerService`.
+Wired `PawScanApp` with 4-tab navigation (`Home`, `Scan`, `Compare`, `Pets`), semantic safety widgets, and offline ingredient warning guide.
+Verified `flutter analyze` (0 issues) and `flutter test` (7/7 passing covering models, dry-matter protein/price math, and analyzer rules).
+
+### Keylogger Report
+Two session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes) and `2026-12-31__12-00-00.log` (1,966 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [3fa23e7] - 2026-12-31 12:31:45 IST
 
 - **Progression**: `61bcc7b` --> `6d21cf8` --> `50284e6` --> `3fa23e7`
