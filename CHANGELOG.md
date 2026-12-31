@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [33eb3aa] - 2026-12-31 12:54:35 IST
+
+- **Progression**: `62bdd23` --> `e0c2bbc` --> `33eb3aa`
+- **Old Commit Hash**: `e0c2bbc`
+- **New Commit Hash**: `33eb3aa`
+- **Timestamp (IST)**: `2026-12-31 12:54:35 IST`
+- **Commit Message**: `feat(dashboard): add pet strip, warnings, saved products, and quick access cards`
+
+### Progression Summary
+Upgraded `DashboardScreen` with dedicated sections for Scan Food (hero CTA), Comparison & History quick-access cards, interactive Pet Profiles strip (+ Add pet card), Warnings summary card, Saved Products (favorites), and Recent Scans.
+Added clean modular private widgets (`_SectionHeader`, `_QuickAccessCard`, `_PetMiniCard`, `_ScanSummaryTile`) keeping the dashboard readable and responsive.
+Verified `flutter analyze` (0 issues) and `flutter test` (12/12 passing).
+
+### Keylogger Report
+Two session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes) and `2026-12-31__12-00-00.log` (2,550 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [62bdd23] - 2026-12-31 12:51:58 IST
 
 - **Progression**: `5883bb0` --> `3c89205` --> `62bdd23`
