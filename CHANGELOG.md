@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [902ce37] - 2026-12-31 14:56:36 IST
+
+- **Progression**: `ca7adb2` --> `fab4a26` --> `902ce37`
+- **Old Commit Hash**: `fab4a26`
+- **New Commit Hash**: `902ce37`
+- **Timestamp (IST)**: `2026-12-31 14:56:36 IST`
+- **Commit Message**: `feat(compare): compare protein, price/kg, warnings, and pet age with neutral trade-off summary`
+
+### Progression Summary
+Rebuilt `CompareScreen` to compare up to 3 saved foods side by side on assessment verdict, **pet age suitability**, suitability score, dry-matter/crude protein, moisture, price/kg, price per 100g protein, and ingredient warnings.
+Removed `★` winner markers and added a **Key differences & trade-offs** explanation card summarizing protein, price/kg (respecting different currencies without guessing conversions), warning counts, and active pet age matches.
+Added an explicit note that there is no universal best food.
+Added `test/compare_screen_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (40/40 passing).
+
+### Keylogger Report
+Four session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), `2026-12-31__13-00-02.log` (933 bytes), and `2026-12-31__14-09-49.log` (2,039 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [ca7adb2] - 2026-12-31 14:51:41 IST
 
 - **Progression**: `7a71745` --> `9bba349` --> `ca7adb2`
