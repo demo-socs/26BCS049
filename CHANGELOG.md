@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [5133eee] - 2026-12-31 13:21:56 IST
+
+- **Progression**: `03eee3a` --> `5fed6c5` --> `5133eee`
+- **Old Commit Hash**: `5fed6c5`
+- **New Commit Hash**: `5133eee`
+- **Timestamp (IST)**: `2026-12-31 13:21:56 IST`
+- **Commit Message**: `feat(parser): normalize OCR typos, handle separators, flag missing fields, and allow manual review`
+
+### Progression Summary
+Added automatic OCR typo normalization (`_ocrTypos` dictionary) and separator handling (`,`, `;`, `•`, `·`, `|`, `/`, newlines) while preserving parenthetical sub-ingredients in `LabelParserService`.
+Added explicit `missingFields`, `appliedCorrections`, and `correctedText` reporting in `ParsedLabel` without inventing missing values.
+Added `ingredientsOverride` support to `AnalyzerService.analyze` and a live **Extract & review structured data** panel in `ScanScreen` for manual correction before analysis.
+Expanded `test/ocr_parser_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (22/22 passing).
+
+### Keylogger Report
+Three session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), and `2026-12-31__13-00-02.log` (843 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [03eee3a] - 2026-12-31 13:17:45 IST
 
 - **Progression**: `a4b2ff3` --> `21f5439` --> `03eee3a`
