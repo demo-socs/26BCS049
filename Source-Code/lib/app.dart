@@ -55,31 +55,32 @@ class _PawScanAppState extends State<PawScanApp> {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: _appState.themeMode,
-          home: LayoutBuilder(
-            builder: (context, constraints) {
-              final useRail = constraints.maxWidth >= 720;
-              final body = IndexedStack(
-                index: _selectedIndex,
-                children: destinations,
-              );
+          home: Builder(
+            builder: (appContext) => LayoutBuilder(
+              builder: (context, constraints) {
+                final useRail = constraints.maxWidth >= 720;
+                final body = IndexedStack(
+                  index: _selectedIndex,
+                  children: destinations,
+                );
 
-              if (useRail) {
-                return Scaffold(
-                  body: Row(
-                    children: [
-                      NavigationRail(
-                        selectedIndex: _selectedIndex,
-                        onDestinationSelected: (i) =>
-                            setState(() => _selectedIndex = i),
-                        labelType: NavigationRailLabelType.all,
-                        leading: Padding(
-                          padding: const EdgeInsets.only(top: 12, bottom: 16),
-                          child: Icon(
-                            Icons.pets,
-                            size: 32,
-                            color: Theme.of(context).colorScheme.primary,
+                if (useRail) {
+                  return Scaffold(
+                    body: Row(
+                      children: [
+                        NavigationRail(
+                          selectedIndex: _selectedIndex,
+                          onDestinationSelected: (i) =>
+                              setState(() => _selectedIndex = i),
+                          labelType: NavigationRailLabelType.all,
+                          leading: Padding(
+                            padding: const EdgeInsets.only(top: 12, bottom: 16),
+                            child: Icon(
+                              Icons.pets,
+                              size: 32,
+                              color: Theme.of(appContext).colorScheme.primary,
+                            ),
                           ),
-                        ),
                         destinations: const [
                           NavigationRailDestination(
                             icon: Icon(Icons.home_outlined),
@@ -140,7 +141,8 @@ class _PawScanAppState extends State<PawScanApp> {
                   ],
                 ),
               );
-            },
+              },
+            ),
           ),
         );
       },

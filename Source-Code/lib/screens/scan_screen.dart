@@ -274,8 +274,10 @@ class _ScanScreenState extends State<ScanScreen> {
       _proteinCtrl.clear();
       _moistureCtrl.clear();
       _ingredientsOverrideCtrl.clear();
+      _weightUnit = WeightUnit.kg;
       _isWetFood = wet;
       _previewParsed = null;
+      _inlineError = null;
     });
   }
 
