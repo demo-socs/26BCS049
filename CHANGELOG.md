@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [03eee3a] - 2026-12-31 13:17:45 IST
+
+- **Progression**: `a4b2ff3` --> `21f5439` --> `03eee3a`
+- **Old Commit Hash**: `21f5439`
+- **New Commit Hash**: `03eee3a`
+- **Timestamp (IST)**: `2026-12-31 13:17:45 IST`
+- **Commit Message**: `feat(ocr): integrate offline ML Kit OCR and extract weight/life-stage without defaults`
+
+### Progression Summary
+Added free on-device `google_mlkit_text_recognition: ^0.14.0` using conditional imports (`ocr_engine_io.dart` for Android/iOS, `ocr_engine_stub.dart` for Web fallback) wired through `OcrService`.
+Enhanced `LabelParserService` to extract pack weight (`kg`, `g`, `lb`, `oz` converted to kg) and raw life-stage text alongside ingredients, protein %, and moisture % — returning `null`/`unknown` when absent without inventing values.
+Wired extracted OCR fields directly into `ScanScreen` (populating only empty fields and showing extraction count).
+Added `test/ocr_parser_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (21/21 passing).
+
+### Keylogger Report
+Three session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), and `2026-12-31__13-00-02.log` (567 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [a4b2ff3] - 2026-12-31 13:14:42 IST
 
 - **Progression**: `9ba7487` --> `2e2716c` --> `a4b2ff3`
