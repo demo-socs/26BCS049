@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [9b0ca30] - 2026-12-31 13:30:07 IST
+
+- **Progression**: `87085bd` --> `f3d95c9` --> `9b0ca30`
+- **Old Commit Hash**: `f3d95c9`
+- **New Commit Hash**: `9b0ca30`
+- **Timestamp (IST)**: `2026-12-31 13:30:07 IST`
+- **Commit Message**: `feat(suitability): classify complete food/treat/supplement, adequacy, and Unknown verdict`
+
+### Progression Summary
+Added `ProductType` (`completeFood`, `treat`, `supplement`, `unknown`), `NutritionalAdequacy` (`completeAndBalanced`, `intermittentOnly`, `unknown`), and `SuitabilityVerdict.unknown` to `ScanRecord`.
+Updated `LabelParserService` and `AnalyzerService` to detect product types, AAFCO/intermittent adequacy statements, and return `Unknown` when critical label data is missing instead of guessing `Suitable`.
+Displayed product type, adequacy badges, and extracted adequacy statement on `ScanResultScreen`.
+Added `test/suitability_assessment_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (30/30 passing).
+
+### Keylogger Report
+Four session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), `2026-12-31__13-00-02.log` (933 bytes), and `2026-12-31__14-09-49.log` (291 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [87085bd] - 2026-12-31 13:25:44 IST
 
 - **Progression**: `5133eee` --> `c51baa0` --> `87085bd`
