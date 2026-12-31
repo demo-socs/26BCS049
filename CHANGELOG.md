@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [e43e9c8] - 2026-12-31 15:07:34 IST
+
+- **Progression**: `ff3c14e` --> `29373f5` --> `e43e9c8`
+- **Old Commit Hash**: `29373f5`
+- **New Commit Hash**: `e43e9c8`
+- **Timestamp (IST)**: `2026-12-31 15:07:34 IST`
+- **Commit Message**: `fix(resilience): handle camera denial, blurry/OCR failure, invalid inputs, and storage errors`
+
+### Progression Summary
+Added crash-proof local storage wrappers (`lastError`, `clearError`, `_runStorageOp`) in `AppState` and surfaced an inline database error banner in `ScanScreen`.
+Handled camera/gallery permission denials, empty/corrupted images (`LabelImagePreview` `errorBuilder`), and blurry/unreadable OCR failures with an inline error card providing **Retry**, **Gallery**, and **Enter manually** actions.
+Added strict validation for missing label text and invalid numeric inputs (negative price/weight, out-of-range protein/moisture %, `protein + moisture > 100`).
+Added `test/error_handling_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (47/47 passing).
+
+### Keylogger Report
+Five session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), `2026-12-31__13-00-02.log` (933 bytes), `2026-12-31__14-09-49.log` (2,270 bytes), and `2026-12-31__15-00-54.log` (390 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [ff3c14e] - 2026-12-31 15:02:03 IST
 
 - **Progression**: `c400f06` --> `041ca91` --> `ff3c14e`
