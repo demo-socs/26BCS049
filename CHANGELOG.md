@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [e9308bb] - 2026-12-31 15:38:24 IST
+
+- **Progression**: `a89da69` --> `870b81e` --> `e9308bb`
+- **Old Commit Hash**: `870b81e`
+- **New Commit Hash**: `e9308bb`
+- **Timestamp (IST)**: `2026-12-31 15:38:24 IST`
+- **Commit Message**: `fix(qa): fix NavigationRail theme context, sample unit reset, and app labels`
+
+### Progression Summary
+Ran full `flutter analyze`, `flutter test`, and `flutter pub outdated` checks across the PawScan project.
+Fixed `NavigationRail.leading` icon color in `lib/app.dart` to read the `MaterialApp` theme via `Builder` instead of the outer context.
+Fixed `ScanScreen._loadSample` to reset `_weightUnit` to `WeightUnit.kg` and clear stale inline errors when loading sample labels.
+Updated user-facing app labels in `AndroidManifest.xml`, `web/index.html`, and `web/manifest.json` from `rainwater_calculator` to `PawScan` while preserving the package ID.
+
+### Keylogger Report
+Five session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), `2026-12-31__13-00-02.log` (933 bytes), `2026-12-31__14-09-49.log` (2,270 bytes), and `2026-12-31__15-00-54.log` (1,067 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [a89da69] - 2026-12-31 15:10:16 IST
 
 - **Progression**: `e43e9c8` --> `d369acf` --> `a89da69`
