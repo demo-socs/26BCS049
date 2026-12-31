@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/nutrition_metrics.dart';
 import '../providers/app_state.dart';
 import '../routes/app_routes.dart';
+import '../services/label_parser_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/sample_data.dart';
 import '../widgets/label_image_preview.dart';
 import '../widgets/pet_avatar_chip.dart';
@@ -47,7 +49,9 @@ class _ScanScreenState extends State<ScanScreen> {
   final _weightCtrl = TextEditingController();
   final _proteinCtrl = TextEditingController();
   final _moistureCtrl = TextEditingController();
+  final _ingredientsOverrideCtrl = TextEditingController();
   bool _isWetFood = false;
+  ParsedLabel? _previewParsed;
 
   Uint8List? _imageBytes;
   String _imageName = '';
@@ -64,7 +68,35 @@ class _ScanScreenState extends State<ScanScreen> {
     _weightCtrl.dispose();
     _proteinCtrl.dispose();
     _moistureCtrl.dispose();
+    _ingredientsOverrideCtrl.dispose();
     super.dispose();
+  }
+
+  void _refreshParsedPreview() {
+    final raw = _labelCtrl.text.trim();
+    if (raw.isEmpty) {
+      setState(() => _previewParsed = null);
+      return;
+    }
+    final parsed =
+        widget.appState.analyzer.parser.parse(raw, isWetFood: _isWetFood);
+    setState(() {
+      _previewParsed = parsed;
+      _ingredientsOverrideCtrl.text = parsed.ingredients.join(', ');
+      if (_weightCtrl.text.trim().isEmpty && parsed.detectedWeightKg != null) {
+        _weightCtrl.text = parsed.detectedWeightKg!.toStringAsFixed(
+          parsed.detectedWeightKg! < 1 ? 3 : 2,
+        );
+      }
+      if (_proteinCtrl.text.trim().isEmpty &&
+          parsed.nutrition.crudeProteinPct != null) {
+        _proteinCtrl.text = parsed.nutrition.crudeProteinPct!.toString();
+      }
+      if (_moistureCtrl.text.trim().isEmpty &&
+          parsed.nutrition.moisturePct != null) {
+        _moistureCtrl.text = parsed.nutrition.moisturePct!.toString();
+      }
+    });
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -199,7 +231,9 @@ class _ScanScreenState extends State<ScanScreen> {
       _weightCtrl.text = kg;
       _proteinCtrl.clear();
       _moistureCtrl.clear();
+      _ingredientsOverrideCtrl.clear();
       _isWetFood = wet;
+      _previewParsed = null;
     });
   }
 
@@ -242,6 +276,11 @@ class _ScanScreenState extends State<ScanScreen> {
           )
         : null;
 
+    final overrideText = _ingredientsOverrideCtrl.text.trim();
+    final ingredientsOverride = overrideText.isNotEmpty
+        ? widget.appState.analyzer.parser.extractIngredients(overrideText)
+        : null;
+
     final record = widget.appState.analyzer.analyze(
       id: widget.appState.newId(),
       productName: _nameCtrl.text.trim(),
@@ -249,6 +288,7 @@ class _ScanScreenState extends State<ScanScreen> {
       rawLabelText: raw,
       pet: widget.appState.activePet,
       nutritionOverride: nutrition,
+      ingredientsOverride: ingredientsOverride,
       price: priceMetrics,
       isWetFood: _isWetFood,
     );
@@ -472,6 +512,77 @@ class _ScanScreenState extends State<ScanScreen> {
                   alignLabelWithHint: true,
                 ),
               ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: _refreshParsedPreview,
+                  icon: const Icon(Icons.auto_fix_high_outlined),
+                  label: const Text('Extract & review structured data'),
+                ),
+              ),
+              if (_previewParsed != null) ...[
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Structured OCR preview (${_previewParsed!.ingredients.length} ingredients)',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        if (_previewParsed!.appliedCorrections.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Auto-corrected OCR typos: ${_previewParsed!.appliedCorrections.join(', ')}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.safeColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                        if (_previewParsed!.missingFields.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: _previewParsed!.missingFields
+                                .map(
+                                  (f) => Chip(
+                                    visualDensity: VisualDensity.compact,
+                                    avatar: const Icon(
+                                      Icons.info_outline,
+                                      size: 14,
+                                      color: AppTheme.cautionColor,
+                                    ),
+                                    label: Text('Missing: $f'),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _ingredientsOverrideCtrl,
+                          minLines: 2,
+                          maxLines: 5,
+                          decoration: const InputDecoration(
+                            labelText: 'Corrected ingredients (comma-separated)',
+                            helperText:
+                                'Fix spelling errors or missing separators before analysis.',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
               Row(
                 children: [

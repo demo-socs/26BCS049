@@ -26,10 +26,15 @@ class AnalyzerService {
     Species? targetSpeciesOverride,
     LifeStage? targetLifeStageOverride,
     NutritionMetrics? nutritionOverride,
+    List<String>? ingredientsOverride,
     PriceMetrics? price,
     bool isWetFood = false,
   }) {
     final parsed = parser.parse(rawLabelText, isWetFood: isWetFood);
+    final ingredients = (ingredientsOverride != null &&
+            ingredientsOverride.isNotEmpty)
+        ? ingredientsOverride
+        : parsed.ingredients;
     final species = targetSpeciesOverride ?? parsed.detectedSpecies;
     final lifeStage = (targetLifeStageOverride != null &&
             targetLifeStageOverride != LifeStage.unknown)
@@ -39,8 +44,8 @@ class AnalyzerService {
     final effectiveSpecies = pet?.species ?? species;
 
     final flags = _matchRules(
-      rawText: rawLabelText,
-      ingredients: parsed.ingredients,
+      rawText: parsed.correctedText.isNotEmpty ? parsed.correctedText : rawLabelText,
+      ingredients: ingredients,
       species: effectiveSpecies,
       petAllergies: pet?.allergies ?? const [],
     );
@@ -150,7 +155,7 @@ class AnalyzerService {
       targetSpecies: species,
       targetLifeStage: lifeStage,
       rawLabelText: rawLabelText,
-      parsedIngredients: parsed.ingredients,
+      parsedIngredients: ingredients,
       flags: flags,
       nutrition: nutrition,
       price: price,

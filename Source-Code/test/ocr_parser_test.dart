@@ -59,6 +59,28 @@ void main() {
       expect(parsed.detectedLifeStage, LifeStage.unknown);
       expect(parsed.detectedLifeStageText, isNull);
       expect(parsed.detectedSpecies, isNull);
+      expect(
+        parsed.missingFields,
+        containsAll(['Protein %', 'Moisture %', 'Weight', 'Life stage']),
+      );
+    });
+
+    test('fixes common OCR spelling errors and varied separators', () {
+      const noisy =
+          'Aduit Dog Food • Net Wt 3 kg\n'
+          'Ingredents: Chiken | brown rice; salomn oil • vitamins (vitamin E, zinc) / onoin powder.\n'
+          'Guaranted Analysls: Crudo Proetin 26%, Moistuer 10%.';
+
+      final parsed = parser.parse(noisy);
+      expect(parsed.appliedCorrections, isNotEmpty);
+      expect(parsed.ingredients, contains('Chicken'));
+      expect(parsed.ingredients, contains('salmon oil'));
+      expect(parsed.ingredients, contains('vitamins (vitamin E, zinc)'));
+      expect(parsed.ingredients, contains('onion powder'));
+      expect(parsed.nutrition.crudeProteinPct, 26);
+      expect(parsed.nutrition.moisturePct, 10);
+      expect(parsed.detectedLifeStageText, 'Adult');
+      expect(parsed.missingFields, isEmpty);
     });
   });
 

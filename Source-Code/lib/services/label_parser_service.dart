@@ -9,6 +9,9 @@ class ParsedLabel {
     this.detectedLifeStage = LifeStage.unknown,
     this.detectedLifeStageText,
     this.detectedWeightKg,
+    this.correctedText = '',
+    this.appliedCorrections = const [],
+    this.missingFields = const [],
   });
 
   final List<String> ingredients;
@@ -21,39 +24,132 @@ class ParsedLabel {
 
   /// Pack weight in kg extracted from OCR text, or null if absent (never invented).
   final double? detectedWeightKg;
+
+  /// OCR text after common spelling/typo normalization.
+  final String correctedText;
+
+  /// Human-readable log of automatic OCR spelling fixes applied.
+  final List<String> appliedCorrections;
+
+  /// Fields absent from OCR text so users know what to enter manually.
+  final List<String> missingFields;
 }
 
-/// Offline rule-based parser for pet food ingredient labels and guaranteed analysis.
-/// Extracts ingredients, protein %, moisture %, fat %, fiber %, pack weight,
-/// species, and life-stage text strictly from present values without inventing
-/// missing numbers.
+/// Offline rule-based parser converting raw OCR text into structured ingredient
+/// and nutrition data. Handles common OCR spelling errors, varied separators
+/// (commas, semicolons, bullets, pipes, newlines), and reports missing fields
+/// without inventing values.
 class LabelParserService {
   const LabelParserService();
 
+  static const Map<String, String> _ocrTypos = {
+    'ingredents': 'ingredients',
+    'ingrediants': 'ingredients',
+    'ingrediens': 'ingredients',
+    'guaranted': 'guaranteed',
+    'guarenteed': 'guaranteed',
+    'analysls': 'analysis',
+    'proetin': 'protein',
+    'protien': 'protein',
+    'proteln': 'protein',
+    'crudo': 'crude',
+    'moistuer': 'moisture',
+    'molsture': 'moisture',
+    'moistur': 'moisture',
+    'flber': 'fiber',
+    'flbre': 'fiber',
+    'chiken': 'chicken',
+    'chickn': 'chicken',
+    'salomn': 'salmon',
+    'saimon': 'salmon',
+    'onoin': 'onion',
+    'onlon': 'onion',
+    'garlc': 'garlic',
+    'garllc': 'garlic',
+    'taurnie': 'taurine',
+    'taurlne': 'taurine',
+    'xyltol': 'xylitol',
+    'xylitoi': 'xylitol',
+    'carrageenon': 'carrageenan',
+    'tocopherois': 'tocopherols',
+    'puppie': 'puppy',
+    'kittn': 'kitten',
+    'aduit': 'adult',
+    'senlor': 'senior',
+  };
+
   ParsedLabel parse(String rawText, {bool isWetFood = false}) {
-    final normalized = rawText.replaceAll('\n', ' ').trim();
+    final (corrected, corrections) = normalizeOcrText(rawText);
+    final normalized = corrected.replaceAll(RegExp(r'\s+'), ' ').trim();
     final lower = normalized.toLowerCase();
     final (stage, stageText) = _detectLifeStage(normalized, lower);
+    final ingredients = extractIngredients(corrected);
+    final protein = _extractPercent(lower, ['crude protein', 'protein']);
+    final fat = _extractPercent(lower, ['crude fat', 'fat']);
+    final fiber = _extractPercent(
+      lower,
+      ['crude fiber', 'crude fibre', 'fiber', 'fibre'],
+    );
+    final moisture = _extractPercent(lower, ['moisture']);
+    final weightKg = extractWeightKg(lower);
+
+    final missing = <String>[
+      if (ingredients.isEmpty) 'Ingredients',
+      if (protein == null) 'Protein %',
+      if (moisture == null) 'Moisture %',
+      if (weightKg == null) 'Weight',
+      if (stage == LifeStage.unknown) 'Life stage',
+    ];
 
     return ParsedLabel(
-      ingredients: extractIngredients(normalized),
+      ingredients: ingredients,
       nutrition: NutritionMetrics(
-        crudeProteinPct: _extractPercent(lower, ['crude protein', 'protein']),
-        crudeFatPct: _extractPercent(lower, ['crude fat', 'fat']),
-        crudeFiberPct: _extractPercent(
-          lower,
-          ['crude fiber', 'crude fibre', 'fiber', 'fibre'],
-        ),
-        moisturePct: _extractPercent(lower, ['moisture']),
+        crudeProteinPct: protein,
+        crudeFatPct: fat,
+        crudeFiberPct: fiber,
+        moisturePct: moisture,
         isWetFood: isWetFood || lower.contains('wet food') || lower.contains('gravy'),
       ),
       detectedSpecies: _detectSpecies(lower),
       detectedLifeStage: stage,
       detectedLifeStageText: stageText,
-      detectedWeightKg: extractWeightKg(lower),
+      detectedWeightKg: weightKg,
+      correctedText: corrected,
+      appliedCorrections: corrections,
+      missingFields: missing,
     );
   }
 
+  /// Fixes frequent OCR spelling errors and normalizes bullet separators.
+  (String, List<String>) normalizeOcrText(String rawText) {
+    if (rawText.trim().isEmpty) return ('', const []);
+    var text = rawText
+        .replaceAll('•', ',')
+        .replaceAll('·', ',')
+        .replaceAll('|', ',')
+        .replaceAll('–', '-')
+        .replaceAll('—', '-');
+
+    final applied = <String>[];
+    for (final entry in _ocrTypos.entries) {
+      final regex = RegExp(r'\b' + RegExp.escape(entry.key) + r'\b',
+          caseSensitive: false);
+      if (regex.hasMatch(text)) {
+        text = text.replaceAllMapped(regex, (m) {
+          final original = m.group(0) ?? entry.key;
+          if (original[0] == original[0].toUpperCase()) {
+            return entry.value[0].toUpperCase() + entry.value.substring(1);
+          }
+          return entry.value;
+        });
+        applied.add('${entry.key} → ${entry.value}');
+      }
+    }
+    return (text, applied);
+  }
+
+  /// Splits raw ingredient text across commas, semicolons, bullets, pipes, and
+  /// newlines while keeping parenthetical sub-ingredients intact.
   List<String> extractIngredients(String rawText) {
     if (rawText.trim().isEmpty) return const [];
 
@@ -72,13 +168,43 @@ class LabelParserService {
       section = section.substring(0, stopMatch.start);
     }
 
-    final parts = section
-        .split(RegExp(r'[,;\n]+'))
-        .map((s) => s.trim().replaceAll(RegExp(r'\.+$'), '').trim())
-        .where((s) => s.length >= 2)
-        .toList();
+    final tokens = <String>[];
+    final buffer = StringBuffer();
+    var parenDepth = 0;
 
-    return parts;
+    for (var i = 0; i < section.length; i++) {
+      final ch = section[i];
+      if (ch == '(') {
+        parenDepth++;
+        buffer.write(ch);
+      } else if (ch == ')') {
+        if (parenDepth > 0) parenDepth--;
+        buffer.write(ch);
+      } else if (parenDepth == 0 &&
+          (ch == ',' || ch == ';' || ch == '\n' || ch == '•' || ch == '·' || ch == '|' || ch == '/')) {
+        _commitToken(buffer, tokens);
+      } else {
+        buffer.write(ch);
+      }
+    }
+    _commitToken(buffer, tokens);
+
+    // De-duplicate preserving order
+    final seen = <String>{};
+    return tokens.where((t) => seen.add(t.toLowerCase())).toList();
+  }
+
+  void _commitToken(StringBuffer buffer, List<String> tokens) {
+    final cleaned = buffer
+        .toString()
+        .trim()
+        .replaceAll(RegExp(r'^[\-\*\.\s]+'), '')
+        .replaceAll(RegExp(r'[\.\s]+$'), '')
+        .trim();
+    buffer.clear();
+    if (cleaned.length >= 2) {
+      tokens.add(cleaned);
+    }
   }
 
   /// Extracts pack weight in kilograms from text like "Net Wt 3 kg", "85 g", "4.4 lb".
