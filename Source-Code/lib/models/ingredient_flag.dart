@@ -1,8 +1,9 @@
 enum IngredientCategory {
-  toxic('Toxic'),
-  allergen('Allergen'),
+  toxic('Known Hazard'),
+  allergen('Sensitivity / Allergen'),
   additive('Additive'),
   filler('Filler'),
+  uncertain('Uncertain'),
   beneficial('Beneficial');
 
   const IngredientCategory(this.label);
@@ -55,6 +56,7 @@ class IngredientRule {
     required this.appliesTo,
     required this.summary,
     required this.recommendation,
+    this.source = 'General Veterinary & AAFCO Reference',
   });
 
   final String id;
@@ -65,6 +67,7 @@ class IngredientRule {
   final AppliesTo appliesTo;
   final String summary;
   final String recommendation;
+  final String source;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -75,6 +78,7 @@ class IngredientRule {
         'appliesTo': appliesTo.name,
         'summary': summary,
         'recommendation': recommendation,
+        'source': source,
       };
 
   factory IngredientRule.fromJson(Map<String, dynamic> json) => IngredientRule(
@@ -89,6 +93,8 @@ class IngredientRule {
         appliesTo: AppliesTo.fromName(json['appliesTo'] as String?),
         summary: json['summary'] as String? ?? '',
         recommendation: json['recommendation'] as String? ?? '',
+        source: json['source'] as String? ??
+            'General Veterinary & AAFCO Reference',
       );
 }
 

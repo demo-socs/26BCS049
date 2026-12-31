@@ -1,9 +1,13 @@
 import '../models/ingredient_flag.dart';
 
-/// Curated offline ingredient warning knowledge base for dogs and cats.
+/// Curated, source-cited offline ingredient rules for dogs and cats.
+/// Separates known hazards, sensitivities/allergens, additives/fillers,
+/// uncertain/ambiguous ingredients, and beneficial indicators.
 /// Informational heuristics only — not veterinary medical advice.
 const List<IngredientRule> kIngredientRules = [
-  // --- TOXIC / CRITICAL ---
+  // =========================================================================
+  // KNOWN HAZARDS — DOG-SPECIFIC
+  // =========================================================================
   IngredientRule(
     id: 'tox_xylitol',
     name: 'Xylitol',
@@ -11,38 +15,10 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.toxic,
     severity: WarningSeverity.critical,
     appliesTo: AppliesTo.dog,
-    summary: 'Extremely toxic to dogs; causes rapid insulin release and liver failure.',
+    summary:
+        'Extremely toxic to dogs; triggers rapid insulin release, hypoglycemia, and acute liver failure.',
     recommendation: 'Never feed this product to dogs.',
-  ),
-  IngredientRule(
-    id: 'tox_chocolate',
-    name: 'Chocolate / Cocoa',
-    aliases: ['chocolate', 'cocoa', 'theobromine', 'cacao'],
-    category: IngredientCategory.toxic,
-    severity: WarningSeverity.critical,
-    appliesTo: AppliesTo.both,
-    summary: 'Contains theobromine and caffeine, toxic to both dogs and cats.',
-    recommendation: 'Avoid completely.',
-  ),
-  IngredientRule(
-    id: 'tox_onion',
-    name: 'Onion',
-    aliases: ['onion', 'onion powder', 'dehydrated onion', 'onion extract'],
-    category: IngredientCategory.toxic,
-    severity: WarningSeverity.critical,
-    appliesTo: AppliesTo.both,
-    summary: 'Damages red blood cells and can cause hemolytic anemia, especially in cats.',
-    recommendation: 'Avoid completely.',
-  ),
-  IngredientRule(
-    id: 'tox_garlic',
-    name: 'Garlic',
-    aliases: ['garlic', 'garlic powder', 'garlic extract'],
-    category: IngredientCategory.toxic,
-    severity: WarningSeverity.high,
-    appliesTo: AppliesTo.both,
-    summary: 'Allium compound that can irritate GI tract and damage red blood cells in higher amounts.',
-    recommendation: 'Avoid for cats and limit/avoid for dogs.',
+    source: 'FDA Center for Veterinary Medicine / ASPCA Animal Poison Control',
   ),
   IngredientRule(
     id: 'tox_grapes',
@@ -51,8 +27,10 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.toxic,
     severity: WarningSeverity.critical,
     appliesTo: AppliesTo.dog,
-    summary: 'Linked to acute kidney injury in dogs even in small quantities.',
+    summary:
+        'Strongly linked to sudden kidney failure in dogs even in small amounts.',
     recommendation: 'Never feed products containing grapes or raisins to dogs.',
+    source: 'ASPCA Animal Poison Control / Merck Veterinary Manual',
   ),
   IngredientRule(
     id: 'tox_macadamia',
@@ -61,9 +39,27 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.toxic,
     severity: WarningSeverity.critical,
     appliesTo: AppliesTo.dog,
-    summary: 'Causes weakness, vomiting, tremors, and hyperthermia in dogs.',
-    recommendation: 'Avoid completely.',
+    summary:
+        'Causes weakness, vomiting, tremors, ataxia, and hyperthermia in dogs.',
+    recommendation: 'Avoid completely for dogs.',
+    source: 'ASPCA Animal Poison Control / Merck Veterinary Manual',
   ),
+  IngredientRule(
+    id: 'tox_hops',
+    name: 'Hops',
+    aliases: ['hops', 'humulus lupulus'],
+    category: IngredientCategory.toxic,
+    severity: WarningSeverity.critical,
+    appliesTo: AppliesTo.dog,
+    summary:
+        'Can cause malignant hyperthermia, panting, racing heart rate, and seizures in dogs.',
+    recommendation: 'Avoid completely for dogs.',
+    source: 'ASPCA Animal Poison Control',
+  ),
+
+  // =========================================================================
+  // KNOWN HAZARDS — CAT-SPECIFIC
+  // =========================================================================
   IngredientRule(
     id: 'tox_propylene_glycol',
     name: 'Propylene Glycol',
@@ -71,8 +67,74 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.toxic,
     severity: WarningSeverity.critical,
     appliesTo: AppliesTo.cat,
-    summary: 'Banned in cat food in several regions; causes Heinz body anemia in cats.',
-    recommendation: 'Unsafe for cats; avoid.',
+    summary:
+        'Prohibited in cat food by the FDA; causes Heinz body hemolytic anemia in cats.',
+    recommendation: 'Unsafe for cats; avoid completely.',
+    source: 'FDA / AAFCO Cat Food Regulations',
+  ),
+  IngredientRule(
+    id: 'tox_cat_essential_oils',
+    name: 'Toxic Essential Oils (Tea Tree / Pennyroyal)',
+    aliases: ['tea tree oil', 'pennyroyal oil', 'wintergreen oil', 'eucalyptus oil'],
+    category: IngredientCategory.toxic,
+    severity: WarningSeverity.critical,
+    appliesTo: AppliesTo.cat,
+    summary:
+        'Cats lack liver enzymes needed to metabolize many phenols and terpenes in essential oils.',
+    recommendation: 'Avoid completely for cats.',
+    source: 'ASPCA Animal Poison Control / Pet Poison Helpline',
+  ),
+  IngredientRule(
+    id: 'tox_cat_onion_garlic',
+    name: 'Onion / Garlic (Elevated Feline Risk)',
+    aliases: ['allium', 'chive', 'chives', 'leek', 'leeks'],
+    category: IngredientCategory.toxic,
+    severity: WarningSeverity.critical,
+    appliesTo: AppliesTo.cat,
+    summary:
+        'Cats are especially sensitive to allium compounds, which damage red blood cells.',
+    recommendation: 'Never feed allium ingredients to cats.',
+    source: 'Merck Veterinary Manual / ASPCA Animal Poison Control',
+  ),
+
+  // =========================================================================
+  // KNOWN HAZARDS — BOTH DOGS & CATS
+  // =========================================================================
+  IngredientRule(
+    id: 'tox_chocolate',
+    name: 'Chocolate / Cocoa',
+    aliases: ['chocolate', 'cocoa', 'theobromine', 'cacao'],
+    category: IngredientCategory.toxic,
+    severity: WarningSeverity.critical,
+    appliesTo: AppliesTo.both,
+    summary:
+        'Contains theobromine and caffeine, toxic to the heart and nervous system of both dogs and cats.',
+    recommendation: 'Avoid completely.',
+    source: 'ASPCA Animal Poison Control / Merck Veterinary Manual',
+  ),
+  IngredientRule(
+    id: 'tox_onion',
+    name: 'Onion',
+    aliases: ['onion', 'onion powder', 'dehydrated onion', 'onion extract'],
+    category: IngredientCategory.toxic,
+    severity: WarningSeverity.critical,
+    appliesTo: AppliesTo.both,
+    summary:
+        'Damages red blood cells and causes hemolytic anemia in both dogs and cats (cats are highest risk).',
+    recommendation: 'Avoid completely.',
+    source: 'Merck Veterinary Manual / ASPCA Animal Poison Control',
+  ),
+  IngredientRule(
+    id: 'tox_garlic',
+    name: 'Garlic',
+    aliases: ['garlic', 'garlic powder', 'garlic extract'],
+    category: IngredientCategory.toxic,
+    severity: WarningSeverity.high,
+    appliesTo: AppliesTo.both,
+    summary:
+        'Allium compound that irritates the GI tract and can damage red blood cells at higher doses.',
+    recommendation: 'Avoid for cats and prefer garlic-free formulas for dogs.',
+    source: 'ASPCA Animal Poison Control / Merck Veterinary Manual',
   ),
   IngredientRule(
     id: 'tox_alcohol',
@@ -81,8 +143,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.toxic,
     severity: WarningSeverity.critical,
     appliesTo: AppliesTo.both,
-    summary: 'Causes severe central nervous system depression and toxicity in pets.',
+    summary: 'Causes severe central nervous system depression and metabolic toxicity.',
     recommendation: 'Avoid completely.',
+    source: 'ASPCA Animal Poison Control',
   ),
   IngredientRule(
     id: 'tox_caffeine',
@@ -93,9 +156,12 @@ const List<IngredientRule> kIngredientRules = [
     appliesTo: AppliesTo.both,
     summary: 'Stimulant toxic to the heart and nervous system of dogs and cats.',
     recommendation: 'Avoid completely.',
+    source: 'ASPCA Animal Poison Control',
   ),
 
-  // --- ARTIFICIAL ADDITIVES / PRESERVATIVES ---
+  // =========================================================================
+  // ARTIFICIAL ADDITIVES / PRESERVATIVES
+  // =========================================================================
   IngredientRule(
     id: 'add_bha',
     name: 'BHA',
@@ -103,8 +169,10 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.additive,
     severity: WarningSeverity.high,
     appliesTo: AppliesTo.both,
-    summary: 'Synthetic preservative with long-term safety concerns compared to natural antioxidants.',
+    summary:
+        'Synthetic antioxidant preservative with long-term safety concerns compared to natural options.',
     recommendation: 'Prefer formulas preserved with mixed tocopherols (vitamin E).',
+    source: 'FDA / AAFCO Ingredient Guidelines',
   ),
   IngredientRule(
     id: 'add_bht',
@@ -113,8 +181,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.additive,
     severity: WarningSeverity.high,
     appliesTo: AppliesTo.both,
-    summary: 'Synthetic preservative that may be undesirable for regular daily feeding.',
+    summary: 'Synthetic preservative best minimized in long-term daily diets.',
     recommendation: 'Look for naturally preserved alternatives.',
+    source: 'FDA / AAFCO Ingredient Guidelines',
   ),
   IngredientRule(
     id: 'add_ethoxyquin',
@@ -123,8 +192,10 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.additive,
     severity: WarningSeverity.high,
     appliesTo: AppliesTo.both,
-    summary: 'Controversial chemical preservative sometimes used in fish meals.',
-    recommendation: 'Choose brands that disclose natural preservatives.',
+    summary:
+        'Synthetic preservative regulated under strict maximum ppm limits in animal feed.',
+    recommendation: 'Choose brands disclosing natural preservatives.',
+    source: 'FDA Center for Veterinary Medicine',
   ),
   IngredientRule(
     id: 'add_artificial_color',
@@ -144,6 +215,7 @@ const List<IngredientRule> kIngredientRules = [
     appliesTo: AppliesTo.both,
     summary: 'Added purely for human visual appeal with zero nutritional benefit for pets.',
     recommendation: 'Prefer dye-free formulas.',
+    source: 'WSAVA Global Nutrition Guidelines',
   ),
   IngredientRule(
     id: 'add_menadione',
@@ -152,8 +224,10 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.additive,
     severity: WarningSeverity.medium,
     appliesTo: AppliesTo.both,
-    summary: 'Synthetic vitamin K form linked to irritation or oxidative stress in high doses.',
+    summary:
+        'Synthetic vitamin K form permitted in small amounts; debated for long-term use.',
     recommendation: 'Not a deal-breaker alone, but natural sources are preferred.',
+    source: 'AAFCO Official Publication',
   ),
   IngredientRule(
     id: 'add_carrageenan',
@@ -162,8 +236,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.additive,
     severity: WarningSeverity.low,
     appliesTo: AppliesTo.both,
-    summary: 'Thickener used in some wet foods; sensitive pets may experience mild GI upset.',
+    summary: 'Thickener used in wet foods; some sensitive pets experience mild GI upset.',
     recommendation: 'Monitor stool quality if feeding regularly.',
+    source: 'General Veterinary Nutrition Reference',
   ),
   IngredientRule(
     id: 'add_sodium_nitrite',
@@ -174,19 +249,31 @@ const List<IngredientRule> kIngredientRules = [
     appliesTo: AppliesTo.both,
     summary: 'Chemical preservative and color fixative best minimized in daily diets.',
     recommendation: 'Choose minimally processed options when possible.',
+    source: 'FDA / AAFCO Ingredient Guidelines',
   ),
   IngredientRule(
     id: 'add_added_sugar',
     name: 'Added Sugar / Syrup',
-    aliases: ['sugar', 'corn syrup', 'high fructose corn syrup', 'sucrose', 'dextrose', 'molasses'],
+    aliases: [
+      'sugar',
+      'corn syrup',
+      'high fructose corn syrup',
+      'sucrose',
+      'dextrose',
+      'molasses',
+    ],
     category: IngredientCategory.additive,
     severity: WarningSeverity.medium,
     appliesTo: AppliesTo.both,
-    summary: 'Unnecessary empty calories that contribute to weight gain and dental issues.',
+    summary:
+        'Unnecessary empty calories contributing to weight gain and dental disease.',
     recommendation: 'Avoid formulas with added sugars.',
+    source: 'WSAVA Global Nutrition Guidelines',
   ),
 
-  // --- COMMON ALLERGENS ---
+  // =========================================================================
+  // SENSITIVITIES & COMMON ALLERGENS
+  // =========================================================================
   IngredientRule(
     id: 'alg_chicken',
     name: 'Chicken',
@@ -194,8 +281,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.allergen,
     severity: WarningSeverity.info,
     appliesTo: AppliesTo.both,
-    summary: 'Quality protein source, though also one of the most common food allergens.',
-    recommendation: 'Check against your pet’s allergy profile.',
+    summary: 'Digestible protein source, though a very common food allergen in dogs and cats.',
+    recommendation: 'Safe unless listed in your pet’s owner-reported sensitivities.',
+    source: 'Merck Veterinary Manual (Adverse Food Reactions)',
   ),
   IngredientRule(
     id: 'alg_beef',
@@ -204,8 +292,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.allergen,
     severity: WarningSeverity.info,
     appliesTo: AppliesTo.both,
-    summary: 'Rich protein source; a common trigger for food-sensitive dogs and cats.',
+    summary: 'Rich protein source; one of the top reported triggers for food sensitivities.',
     recommendation: 'Safe unless your pet has a beef sensitivity.',
+    source: 'Merck Veterinary Manual (Adverse Food Reactions)',
   ),
   IngredientRule(
     id: 'alg_dairy',
@@ -214,8 +303,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.allergen,
     severity: WarningSeverity.low,
     appliesTo: AppliesTo.both,
-    summary: 'Many adult dogs and cats are lactose intolerant and may get digestive upset.',
+    summary: 'Many adult dogs and cats are lactose intolerant and may experience GI upset.',
     recommendation: 'Limit dairy ingredients for sensitive pets.',
+    source: 'Merck Veterinary Manual / WSAVA',
   ),
   IngredientRule(
     id: 'alg_wheat',
@@ -224,8 +314,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.allergen,
     severity: WarningSeverity.low,
     appliesTo: AppliesTo.both,
-    summary: 'Common grain allergen and frequent filler ingredient in budget formulas.',
+    summary: 'Common grain allergen and frequent ingredient in budget dry foods.',
     recommendation: 'Avoid for wheat-sensitive pets.',
+    source: 'Merck Veterinary Manual (Adverse Food Reactions)',
   ),
   IngredientRule(
     id: 'alg_soy',
@@ -236,6 +327,7 @@ const List<IngredientRule> kIngredientRules = [
     appliesTo: AppliesTo.both,
     summary: 'Plant protein often used to boost label protein %; common allergen.',
     recommendation: 'Prefer animal-based protein as the primary source.',
+    source: 'AAFCO / Merck Veterinary Manual',
   ),
   IngredientRule(
     id: 'alg_egg',
@@ -244,8 +336,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.allergen,
     severity: WarningSeverity.info,
     appliesTo: AppliesTo.both,
-    summary: 'Highly digestible protein source, though a possible allergen for some pets.',
-    recommendation: 'Safe unless your pet has an egg allergy.',
+    summary: 'Highly digestible protein source, though an occasional allergen.',
+    recommendation: 'Safe unless your pet has an egg sensitivity.',
+    source: 'Merck Veterinary Manual',
   ),
   IngredientRule(
     id: 'alg_fish',
@@ -254,8 +347,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.allergen,
     severity: WarningSeverity.info,
     appliesTo: AppliesTo.both,
-    summary: 'Source of protein and omega-3 fatty acids; occasionally triggers allergies.',
-    recommendation: 'Check against your pet’s allergy list.',
+    summary: 'Source of protein and omega-3 fatty acids; occasionally triggers feline/canine allergies.',
+    recommendation: 'Check against your pet’s sensitivity profile.',
+    source: 'Merck Veterinary Manual (Adverse Food Reactions)',
   ),
   IngredientRule(
     id: 'alg_lamb',
@@ -264,8 +358,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.allergen,
     severity: WarningSeverity.info,
     appliesTo: AppliesTo.both,
-    summary: 'Widely used alternative animal protein; rare allergen in some pets.',
-    recommendation: 'Generally well tolerated unless allergic.',
+    summary: 'Alternative animal protein; occasional allergen in sensitive pets.',
+    recommendation: 'Generally well tolerated unless listed as a sensitivity.',
+    source: 'Merck Veterinary Manual',
   ),
   IngredientRule(
     id: 'alg_pork',
@@ -274,11 +369,65 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.allergen,
     severity: WarningSeverity.info,
     appliesTo: AppliesTo.both,
-    summary: 'Animal protein source that can trigger sensitivities in some pets.',
-    recommendation: 'Check against your pet’s known allergies.',
+    summary: 'Animal protein source that can trigger sensitivities or high-fat upset in some dogs.',
+    recommendation: 'Check against your pet’s profile and fat tolerance.',
+    source: 'General Veterinary Nutrition Reference',
   ),
 
-  // --- FILLERS / LOW-QUALITY BY-PRODUCTS ---
+  // =========================================================================
+  // UNCERTAIN / AMBIGUOUS INGREDIENTS (REQUIRES MANUFACTURER CLARIFICATION)
+  // =========================================================================
+  IngredientRule(
+    id: 'unc_natural_flavor',
+    name: 'Unspecified "Natural Flavor"',
+    aliases: ['natural flavor', 'natural flavors', 'natural flavour'],
+    category: IngredientCategory.uncertain,
+    severity: WarningSeverity.low,
+    appliesTo: AppliesTo.both,
+    summary:
+        'Ambiguous label term that does not disclose the exact animal or plant source.',
+    recommendation:
+        'Contact the manufacturer if your pet has strict protein allergies.',
+    source: 'AAFCO Labeling Guidelines',
+  ),
+  IngredientRule(
+    id: 'unc_meat_byproduct',
+    name: 'Unnamed Meat By-Products / Digest',
+    aliases: ['meat by-products', 'animal digest', 'meat and bone meal', 'animal fat'],
+    category: IngredientCategory.uncertain,
+    severity: WarningSeverity.medium,
+    appliesTo: AppliesTo.both,
+    summary:
+        'Generic, unspecified animal source makes nutritional consistency and allergen tracking uncertain.',
+    recommendation: 'Prefer specifically named meats (e.g. chicken meal, salmon).',
+    source: 'AAFCO Ingredient Definitions / WSAVA',
+  ),
+  IngredientRule(
+    id: 'unc_fish_meal_generic',
+    name: 'Unspecified Fish Meal',
+    aliases: ['ocean fish', 'mixed fish meal'],
+    category: IngredientCategory.uncertain,
+    severity: WarningSeverity.low,
+    appliesTo: AppliesTo.both,
+    summary: 'Exact fish species and preservative method are not named on the label.',
+    recommendation: 'Confirm species and ethoxyquin-free status with the brand.',
+    source: 'WSAVA Global Nutrition Guidelines',
+  ),
+  IngredientRule(
+    id: 'unc_modified_starch',
+    name: 'Modified Food Starch',
+    aliases: ['modified food starch', 'food starch'],
+    category: IngredientCategory.uncertain,
+    severity: WarningSeverity.low,
+    appliesTo: AppliesTo.both,
+    summary: 'Source crop (corn, potato, tapioca, or wheat) is not specified.',
+    recommendation: 'Verify crop source if your pet avoids specific grains.',
+    source: 'AAFCO Labeling Guidelines',
+  ),
+
+  // =========================================================================
+  // FILLERS / LOW-DENSITY BULKING INGREDIENTS
+  // =========================================================================
   IngredientRule(
     id: 'fil_corn',
     name: 'Corn / Maize',
@@ -286,18 +435,10 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.filler,
     severity: WarningSeverity.low,
     appliesTo: AppliesTo.both,
-    summary: 'Inexpensive carbohydrate/protein filler; less digestible than whole meats for cats.',
-    recommendation: 'Compare protein-per-rupee and check if meat is listed first.',
-  ),
-  IngredientRule(
-    id: 'fil_meat_byproduct',
-    name: 'Unnamed Meat By-Product',
-    aliases: ['meat by-products', 'animal digest', 'meat and bone meal', 'animal fat'],
-    category: IngredientCategory.filler,
-    severity: WarningSeverity.medium,
-    appliesTo: AppliesTo.both,
-    summary: 'Generic, unspecified animal source makes quality and allergen tracking harder.',
-    recommendation: 'Prefer specifically named meats (e.g. chicken meal, salmon).',
+    summary:
+        'Inexpensive carbohydrate/protein source; less ideal as the primary protein for obligate-carnivore cats.',
+    recommendation: 'Compare dry-matter protein and ensure named meat is listed first.',
+    source: 'WSAVA / General Veterinary Nutrition Reference',
   ),
   IngredientRule(
     id: 'fil_cellulose',
@@ -306,8 +447,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.filler,
     severity: WarningSeverity.low,
     appliesTo: AppliesTo.both,
-    summary: 'Insoluble fiber often added for weight-control formulas with low nutrient density.',
-    recommendation: 'Fine in vet weight formulas; less ideal in regular diets.',
+    summary: 'Insoluble fiber often used for weight-control formulas with low calorie density.',
+    recommendation: 'Appropriate in vet weight diets; less ideal in regular formulas.',
+    source: 'AAFCO Ingredient Definitions',
   ),
   IngredientRule(
     id: 'fil_rice_hulls',
@@ -316,11 +458,14 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.filler,
     severity: WarningSeverity.low,
     appliesTo: AppliesTo.both,
-    summary: 'Low-cost bulking fiber with minimal nutritional value.',
+    summary: 'Low-cost bulking fiber with minimal digestible nutritional value.',
     recommendation: 'Prefer whole grains or digestible vegetables.',
+    source: 'AAFCO Ingredient Definitions',
   ),
 
-  // --- BENEFICIAL INDICATORS ---
+  // =========================================================================
+  // BENEFICIAL INDICATORS
+  // =========================================================================
   IngredientRule(
     id: 'ben_taurine',
     name: 'Taurine',
@@ -328,8 +473,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.beneficial,
     severity: WarningSeverity.info,
     appliesTo: AppliesTo.cat,
-    summary: 'Essential amino acid for cat heart, vision, and immune health.',
+    summary: 'Essential amino acid required for feline heart, vision, and immune health.',
     recommendation: 'Positive sign — mandatory for complete cat diets.',
+    source: 'AAFCO Cat Food Nutrient Profiles',
   ),
   IngredientRule(
     id: 'ben_omega3',
@@ -340,6 +486,7 @@ const List<IngredientRule> kIngredientRules = [
     appliesTo: AppliesTo.both,
     summary: 'Supports healthy skin, shiny coat, joints, and brain development.',
     recommendation: 'Positive nutritional indicator.',
+    source: 'WSAVA Global Nutrition Guidelines',
   ),
   IngredientRule(
     id: 'ben_tocopherols',
@@ -348,8 +495,9 @@ const List<IngredientRule> kIngredientRules = [
     category: IngredientCategory.beneficial,
     severity: WarningSeverity.info,
     appliesTo: AppliesTo.both,
-    summary: 'Natural preservative used instead of synthetic BHA/BHT.',
+    summary: 'Natural antioxidant preservative used instead of synthetic BHA/BHT.',
     recommendation: 'Positive sign of safer preservation.',
+    source: 'FDA / AAFCO Ingredient Guidelines',
   ),
   IngredientRule(
     id: 'ben_probiotics',
@@ -360,5 +508,6 @@ const List<IngredientRule> kIngredientRules = [
     appliesTo: AppliesTo.both,
     summary: 'Supports digestive health and balanced gut flora.',
     recommendation: 'Helpful bonus, especially for sensitive stomachs.',
+    source: 'General Veterinary Nutrition Reference',
   ),
 ];

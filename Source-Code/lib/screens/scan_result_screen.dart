@@ -182,8 +182,26 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
     final ageSummary = _buildAgeSuitability(pet);
     final assessmentReasons = _buildAssessmentReasons(pet);
 
-    final warnings = _record.flags
-        .where((f) => f.rule.category != IngredientCategory.beneficial)
+    final knownHazards = _record.flags
+        .where((f) =>
+            !f.isPetAllergyMatch &&
+            f.rule.category == IngredientCategory.toxic)
+        .toList();
+    final sensitivities = _record.flags
+        .where((f) =>
+            f.isPetAllergyMatch ||
+            f.rule.category == IngredientCategory.allergen)
+        .toList();
+    final uncertain = _record.flags
+        .where((f) =>
+            !f.isPetAllergyMatch &&
+            f.rule.category == IngredientCategory.uncertain)
+        .toList();
+    final additivesAndFillers = _record.flags
+        .where((f) =>
+            !f.isPetAllergyMatch &&
+            (f.rule.category == IngredientCategory.additive ||
+                f.rule.category == IngredientCategory.filler))
         .toList();
     final beneficial = _record.flags
         .where((f) => f.rule.category == IngredientCategory.beneficial)
@@ -443,26 +461,63 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
               ),
               const SizedBox(height: 16),
 
-              // 4. Warnings
+              // 4. Separate Warning Groups (Hazards, Sensitivities, Uncertain, Additives)
               Text(
-                'Ingredient warnings (${warnings.length})',
+                'Known hazards (${knownHazards.length})',
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
                     ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              if (warnings.isEmpty)
+              if (knownHazards.isEmpty)
                 const Card(
                   child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text(
-                      'No toxic ingredients, harmful additives, or matching allergens detected.',
-                    ),
+                    padding: EdgeInsets.all(14),
+                    child: Text('No known toxic hazards detected for this pet.'),
                   ),
                 )
               else
-                ...warnings.map((f) => IngredientFlagTile(flag: f)),
+                ...knownHazards.map((f) => IngredientFlagTile(flag: f)),
+
+              if (sensitivities.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  'Sensitivities & allergens (${sensitivities.length})',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                ...sensitivities.map((f) => IngredientFlagTile(flag: f)),
+              ],
+
+              if (uncertain.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  'Uncertain ingredients (${uncertain.length})',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                ...uncertain.map((f) => IngredientFlagTile(flag: f)),
+              ],
+
+              if (additivesAndFillers.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  'Additives & fillers (${additivesAndFillers.length})',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 8),
+                ...additivesAndFillers.map((f) => IngredientFlagTile(flag: f)),
+              ],
 
               if (beneficial.isNotEmpty) ...[
                 const SizedBox(height: 14),
