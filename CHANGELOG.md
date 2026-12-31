@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [ff3c14e] - 2026-12-31 15:02:03 IST
+
+- **Progression**: `c400f06` --> `041ca91` --> `ff3c14e`
+- **Old Commit Hash**: `041ca91`
+- **New Commit Hash**: `ff3c14e`
+- **Timestamp (IST)**: `2026-12-31 15:02:03 IST`
+- **Commit Message**: `feat(guide): add nutrition basics, vet disclaimer, and suspected poisoning guidance`
+
+### Progression Summary
+Rebuilt `GuideScreen` into a two-tab offline learning hub: **Basics & Safety** and **Ingredient Rules**.
+Added plain-English explanations for **Ingredients**, **Protein (Crude vs. Dry-Matter)**, **Moisture**, **Nutritional Adequacy**, and **Life Stages**.
+Included a prominent **Veterinary advice disclaimer** and an emergency **Suspected poisoning? Act immediately** card.
+Added `test/guide_screen_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (44/44 passing).
+
+### Keylogger Report
+Five session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), `2026-12-31__13-00-02.log` (933 bytes), `2026-12-31__14-09-49.log` (2,270 bytes), and `2026-12-31__15-00-54.log` (35 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [c400f06] - 2026-12-31 14:59:54 IST
 
 - **Progression**: `902ce37` --> `db7db9c` --> `c400f06`
