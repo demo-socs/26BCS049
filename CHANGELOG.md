@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [ca7adb2] - 2026-12-31 14:51:41 IST
+
+- **Progression**: `7a71745` --> `9bba349` --> `ca7adb2`
+- **Old Commit Hash**: `9bba349`
+- **New Commit Hash**: `ca7adb2`
+- **Timestamp (IST)**: `2026-12-31 14:51:41 IST`
+- **Commit Message**: `feat(price): add WeightUnit conversions, currency picker, and Unavailable price states`
+
+### Progression Summary
+Added `WeightUnit` (`kg`, `g`, `lb`, `oz`) with exact `toKg` conversion, `PriceMetrics.fromUnit`, `isValid`, and JSON persistence for `originalWeight` and `originalUnit` alongside `currency`.
+Added currency selector and weight-unit dropdowns to `ScanScreen` with live calculated price/kg preview showing **Unavailable** when price or weight is missing/invalid.
+Updated `ScanResultScreen` to use each record's saved currency and display **Unavailable** instead of guessing missing price metrics.
+Added `test/price_metrics_test.dart`; verified `flutter analyze` (0 issues) and `flutter test` (39/39 passing).
+
+### Keylogger Report
+Four session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes), `2026-12-31__12-00-00.log` (2,790 bytes), `2026-12-31__13-00-02.log` (933 bytes), and `2026-12-31__14-09-49.log` (1,826 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [7a71745] - 2026-12-31 14:48:26 IST
 
 - **Progression**: `d0ac3a8` --> `5204f28` --> `7a71745`
