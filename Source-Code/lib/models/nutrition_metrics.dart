@@ -15,29 +15,47 @@ class NutritionMetrics {
   final double? moisturePct;
   final bool isWetFood;
 
-  bool get isMoistureEstimated => moisturePct == null;
+  bool get hasConfirmedProtein =>
+      crudeProteinPct != null && crudeProteinPct! > 0 && crudeProteinPct! <= 100;
 
-  double get effectiveMoisturePct =>
-      moisturePct ??
-      (isWetFood
-          ? AppConstants.typicalWetMoisturePct
-          : AppConstants.typicalDryMoisturePct);
+  bool get hasConfirmedMoisture =>
+      moisturePct != null && moisturePct! >= 0 && moisturePct! < 100;
 
-  double? get dryMatterProteinPct {
-    final protein = crudeProteinPct;
-    if (protein == null) return null;
-    final dryMatter = 100.0 - effectiveMoisturePct;
-    if (dryMatter <= 0) return null;
-    return (protein / dryMatter) * 100.0;
+  bool get isMoistureEstimated => !hasConfirmedMoisture;
+
+  bool get hasValidDryMatterInputs {
+    if (!hasConfirmedProtein || !hasConfirmedMoisture) return false;
+    return (crudeProteinPct! + moisturePct!) <= 100.0;
   }
 
+  /// Calculates dry-matter protein % ONLY when valid confirmed protein and
+  /// moisture values exist (0 < protein <= 100, 0 <= moisture < 100,
+  /// protein + moisture <= 100). Never invents missing moisture.
+  double? get dryMatterProteinPct {
+    if (!hasValidDryMatterInputs) return null;
+    final dryMatter = 100.0 - moisturePct!;
+    if (dryMatter <= 0) return null;
+    return (crudeProteinPct! / dryMatter) * 100.0;
+  }
+
+  /// Calculates dry-matter fat % ONLY when valid confirmed fat and moisture exist.
   double? get dryMatterFatPct {
     final fat = crudeFatPct;
-    if (fat == null) return null;
-    final dryMatter = 100.0 - effectiveMoisturePct;
+    if (fat == null || fat < 0 || fat > 100 || !hasConfirmedMoisture) {
+      return null;
+    }
+    if (fat + moisturePct! > 100.0) return null;
+    final dryMatter = 100.0 - moisturePct!;
     if (dryMatter <= 0) return null;
     return (fat / dryMatter) * 100.0;
   }
+
+  List<String> get missingNutritionFields => [
+        if (!hasConfirmedProtein) 'Protein %',
+        if (!hasConfirmedMoisture) 'Moisture %',
+        if (crudeFatPct == null) 'Fat %',
+        if (crudeFiberPct == null) 'Fiber %',
+      ];
 
   Map<String, dynamic> toJson() => {
         'crudeProteinPct': crudeProteinPct,

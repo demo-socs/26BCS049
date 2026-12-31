@@ -423,48 +423,56 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                 children: [
                   MetricTile(
                     label: 'Crude protein',
-                    value: AppFormatters.percent(
-                      _record.nutrition.crudeProteinPct,
-                    ),
+                    value: _record.nutrition.hasConfirmedProtein
+                        ? AppFormatters.percent(
+                            _record.nutrition.crudeProteinPct,
+                          )
+                        : 'Missing',
                     icon: Icons.fitness_center_outlined,
+                    subtitle: _record.nutrition.hasConfirmedProtein
+                        ? 'Confirmed'
+                        : 'Not on label',
                   ),
                   MetricTile(
                     label: 'Dry-matter protein',
-                    value: AppFormatters.percent(
-                      _record.nutrition.dryMatterProteinPct,
-                      estimated: _record.nutrition.isMoistureEstimated,
-                    ),
+                    value: _record.nutrition.dryMatterProteinPct != null
+                        ? AppFormatters.percent(
+                            _record.nutrition.dryMatterProteinPct,
+                          )
+                        : 'N/A',
                     icon: Icons.science_outlined,
-                    subtitle: _record.nutrition.isMoistureEstimated
-                        ? 'Est. moisture'
-                        : null,
+                    subtitle: _record.nutrition.dryMatterProteinPct != null
+                        ? 'Calculated'
+                        : 'Needs protein & moisture',
                   ),
                   MetricTile(
                     label: 'Moisture',
-                    value: AppFormatters.percent(
-                      _record.nutrition.effectiveMoisturePct,
-                      estimated: _record.nutrition.isMoistureEstimated,
-                    ),
+                    value: _record.nutrition.hasConfirmedMoisture
+                        ? AppFormatters.percent(_record.nutrition.moisturePct)
+                        : 'Missing',
                     icon: Icons.water_drop_outlined,
-                    subtitle: _record.nutrition.isMoistureEstimated
-                        ? (_record.nutrition.isWetFood ? 'Wet default' : 'Dry default')
-                        : 'From label',
+                    subtitle: _record.nutrition.hasConfirmedMoisture
+                        ? 'Confirmed'
+                        : 'Not on label',
                   ),
                   MetricTile(
                     label: 'Pack price',
-                    value: AppFormatters.currency(
-                      _record.price?.price,
-                      symbol: currency,
-                    ),
+                    value: _record.price != null
+                        ? AppFormatters.currency(
+                            _record.price?.price,
+                            symbol: currency,
+                          )
+                        : 'Missing',
                     icon: Icons.sell_outlined,
                     subtitle: _record.price != null
-                        ? AppFormatters.weightKg(_record.price!.weightKg)
-                        : null,
+                        ? 'Confirmed • ${AppFormatters.weightKg(_record.price!.weightKg)}'
+                        : 'Not entered',
                   ),
                   MetricTile(
                     label: 'Price per kg',
                     value: AppFormatters.currency(pricePerKg, symbol: currency),
                     icon: Icons.payments_outlined,
+                    subtitle: pricePerKg != null ? 'Calculated' : 'Missing price/wt',
                   ),
                   MetricTile(
                     label: 'Per 100g protein',
@@ -473,9 +481,22 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                       symbol: currency,
                     ),
                     icon: Icons.savings_outlined,
+                    subtitle: pricePer100gProtein != null
+                        ? 'Calculated'
+                        : 'Needs protein & price',
                   ),
                 ],
               ),
+              if (_record.nutrition.missingNutritionFields.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Missing nutrition info: ${_record.nutrition.missingNutritionFields.join(', ')}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.cautionColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ],
               const SizedBox(height: 16),
 
               // 4. Separate Warning Groups (Hazards, Sensitivities, Uncertain, Additives)

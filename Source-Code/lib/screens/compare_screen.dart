@@ -139,25 +139,28 @@ class CompareScreen extends StatelessWidget {
                               selected.map((s) => '${s.suitabilityScore}/100').toList(),
                             ),
                             _highlightRow(
-                              'Dry-matter protein',
+                              'Dry-matter protein (calc.)',
                               selected.map((s) => s.nutrition.dryMatterProteinPct).toList(),
                               bestDmProtein,
-                              (v) => AppFormatters.percent(v),
+                              (v) => v == null ? 'Missing' : AppFormatters.percent(v),
                             ),
                             _textRow(
-                              'Crude protein',
+                              'Crude protein (confirmed)',
                               selected
-                                  .map((s) => AppFormatters.percent(s.nutrition.crudeProteinPct))
+                                  .map(
+                                    (s) => s.nutrition.hasConfirmedProtein
+                                        ? AppFormatters.percent(s.nutrition.crudeProteinPct)
+                                        : 'Missing',
+                                  )
                                   .toList(),
                             ),
                             _textRow(
-                              'Moisture',
+                              'Moisture (confirmed)',
                               selected
                                   .map(
-                                    (s) => AppFormatters.percent(
-                                      s.nutrition.effectiveMoisturePct,
-                                      estimated: s.nutrition.isMoistureEstimated,
-                                    ),
+                                    (s) => s.nutrition.hasConfirmedMoisture
+                                        ? AppFormatters.percent(s.nutrition.moisturePct)
+                                        : 'Missing',
                                   )
                                   .toList(),
                             ),
