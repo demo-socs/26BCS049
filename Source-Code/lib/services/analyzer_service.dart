@@ -137,8 +137,33 @@ class AnalyzerService {
       }
     }
 
-    // 5. Taurine note for cats if not detected
-    if (effectiveSpecies == Species.cat) {
+    // 5. Product type & nutritional adequacy check
+    final productType = parsed.productType;
+    final adequacy = parsed.adequacy;
+    if (productType == ProductType.treat) {
+      notes.add(
+        'Classified as a Treat / Snack — not intended to replace a complete daily meal.',
+      );
+    } else if (productType == ProductType.supplement) {
+      notes.add(
+        'Classified as a Supplement — use alongside a complete diet or veterinary guidance.',
+      );
+    }
+    if (adequacy == NutritionalAdequacy.intermittentOnly) {
+      notes.add(
+        'Label states intermittent or supplemental feeding only (not complete & balanced).',
+      );
+    } else if (adequacy == NutritionalAdequacy.unknown &&
+        productType == ProductType.completeFood) {
+      notes.add(
+        'No AAFCO / nutritional adequacy statement spotted — verify complete & balanced status.',
+      );
+    }
+
+    // 6. Taurine note for cats if not detected
+    if (effectiveSpecies == Species.cat &&
+        productType != ProductType.treat &&
+        productType != ProductType.supplement) {
       final hasTaurine = flags.any((f) => f.rule.id == 'ben_taurine');
       if (!hasTaurine && rawLabelText.trim().isNotEmpty) {
         notes.add('Taurine was not spotted in the label text — verify it is listed for cats.');
@@ -146,7 +171,15 @@ class AnalyzerService {
     }
 
     final clampedScore = score.clamp(0, 100);
-    final verdict = _computeVerdict(clampedScore, hasCritical);
+    final isDataMissing = !hasCritical &&
+        (ingredients.isEmpty ||
+            (species == null &&
+                lifeStage == LifeStage.unknown &&
+                productType == ProductType.unknown &&
+                adequacy == NutritionalAdequacy.unknown));
+    final verdict = isDataMissing
+        ? SuitabilityVerdict.unknown
+        : _computeVerdict(clampedScore, hasCritical);
 
     return ScanRecord(
       id: id,
@@ -154,6 +187,9 @@ class AnalyzerService {
       brand: brand.trim(),
       targetSpecies: species,
       targetLifeStage: lifeStage,
+      productType: productType,
+      adequacy: adequacy,
+      adequacyStatement: parsed.adequacyStatement,
       rawLabelText: rawLabelText,
       parsedIngredients: ingredients,
       flags: flags,

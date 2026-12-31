@@ -42,6 +42,12 @@ class SafetyBadge extends StatelessWidget {
           icon: Icons.dangerous_outlined,
           compact: compact,
         ),
+      SuitabilityVerdict.unknown => SafetyBadge(
+          label: verdict.label,
+          color: AppTheme.infoColor,
+          icon: Icons.help_outline,
+          compact: compact,
+        ),
     };
   }
 

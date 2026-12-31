@@ -67,7 +67,7 @@ void main() {
 
     test('fixes common OCR spelling errors and varied separators', () {
       const noisy =
-          'Aduit Dog Food • Net Wt 3 kg\n'
+          'Complete and balanced Aduit Dog Food • Net Wt 3 kg\n'
           'Ingredents: Chiken | brown rice; salomn oil • vitamins (vitamin E, zinc) / onoin powder.\n'
           'Guaranted Analysls: Crudo Proetin 26%, Moistuer 10%.';
 

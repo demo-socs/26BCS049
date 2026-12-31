@@ -2,11 +2,42 @@ import 'ingredient_flag.dart';
 import 'nutrition_metrics.dart';
 import 'pet_profile.dart';
 
+enum ProductType {
+  completeFood('Complete Food'),
+  treat('Treat / Snack'),
+  supplement('Supplement'),
+  unknown('Unknown Type');
+
+  const ProductType(this.label);
+  final String label;
+
+  static ProductType fromName(String? value) => ProductType.values.firstWhere(
+        (e) => e.name == value,
+        orElse: () => ProductType.unknown,
+      );
+}
+
+enum NutritionalAdequacy {
+  completeAndBalanced('Complete & Balanced'),
+  intermittentOnly('Intermittent / Supplemental'),
+  unknown('Not Stated / Unknown');
+
+  const NutritionalAdequacy(this.label);
+  final String label;
+
+  static NutritionalAdequacy fromName(String? value) =>
+      NutritionalAdequacy.values.firstWhere(
+        (e) => e.name == value,
+        orElse: () => NutritionalAdequacy.unknown,
+      );
+}
+
 enum SuitabilityVerdict {
   suitable('Suitable'),
   caution('Caution'),
   notRecommended('Not Recommended'),
-  unsafe('Unsafe');
+  unsafe('Unsafe'),
+  unknown('Unknown');
 
   const SuitabilityVerdict(this.label);
   final String label;
@@ -14,7 +45,7 @@ enum SuitabilityVerdict {
   static SuitabilityVerdict fromName(String? value) =>
       SuitabilityVerdict.values.firstWhere(
         (e) => e.name == value,
-        orElse: () => SuitabilityVerdict.caution,
+        orElse: () => SuitabilityVerdict.unknown,
       );
 }
 
@@ -25,6 +56,9 @@ class ScanRecord {
     this.brand = '',
     this.targetSpecies,
     this.targetLifeStage = LifeStage.unknown,
+    this.productType = ProductType.unknown,
+    this.adequacy = NutritionalAdequacy.unknown,
+    this.adequacyStatement,
     required this.rawLabelText,
     required this.parsedIngredients,
     required this.flags,
@@ -43,6 +77,9 @@ class ScanRecord {
   final String brand;
   final Species? targetSpecies;
   final LifeStage targetLifeStage;
+  final ProductType productType;
+  final NutritionalAdequacy adequacy;
+  final String? adequacyStatement;
   final String rawLabelText;
   final List<String> parsedIngredients;
   final List<IngredientFlag> flags;
@@ -71,6 +108,9 @@ class ScanRecord {
     String? brand,
     Species? targetSpecies,
     LifeStage? targetLifeStage,
+    ProductType? productType,
+    NutritionalAdequacy? adequacy,
+    String? adequacyStatement,
     String? rawLabelText,
     List<String>? parsedIngredients,
     List<IngredientFlag>? flags,
@@ -89,6 +129,9 @@ class ScanRecord {
       brand: brand ?? this.brand,
       targetSpecies: targetSpecies ?? this.targetSpecies,
       targetLifeStage: targetLifeStage ?? this.targetLifeStage,
+      productType: productType ?? this.productType,
+      adequacy: adequacy ?? this.adequacy,
+      adequacyStatement: adequacyStatement ?? this.adequacyStatement,
       rawLabelText: rawLabelText ?? this.rawLabelText,
       parsedIngredients: parsedIngredients ?? this.parsedIngredients,
       flags: flags ?? this.flags,
@@ -109,6 +152,9 @@ class ScanRecord {
         'brand': brand,
         'targetSpecies': targetSpecies?.name,
         'targetLifeStage': targetLifeStage.name,
+        'productType': productType.name,
+        'adequacy': adequacy.name,
+        'adequacyStatement': adequacyStatement,
         'rawLabelText': rawLabelText,
         'parsedIngredients': parsedIngredients,
         'flags': flags.map((e) => e.toJson()).toList(),
@@ -130,6 +176,9 @@ class ScanRecord {
             ? null
             : Species.fromName(json['targetSpecies'] as String?),
         targetLifeStage: LifeStage.fromName(json['targetLifeStage'] as String?),
+        productType: ProductType.fromName(json['productType'] as String?),
+        adequacy: NutritionalAdequacy.fromName(json['adequacy'] as String?),
+        adequacyStatement: json['adequacyStatement'] as String?,
         rawLabelText: json['rawLabelText'] as String? ?? '',
         parsedIngredients: (json['parsedIngredients'] as List<dynamic>?)
                 ?.map((e) => e.toString())

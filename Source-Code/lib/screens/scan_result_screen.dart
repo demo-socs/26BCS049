@@ -318,6 +318,14 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                             label: Text(_record.targetLifeStage.label),
                           ),
                           Chip(
+                            avatar: const Icon(Icons.category_outlined, size: 16),
+                            label: Text(_record.productType.label),
+                          ),
+                          Chip(
+                            avatar: const Icon(Icons.fact_check_outlined, size: 16),
+                            label: Text(_record.adequacy.label),
+                          ),
+                          Chip(
                             avatar: const Icon(Icons.warning_amber_rounded, size: 16),
                             label: Text('${_record.warningCount} warning(s)'),
                           ),
@@ -380,7 +388,11 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                       color: ageSummary.color,
                     ),
                   ),
-                  subtitle: Text(ageSummary.detail),
+                  subtitle: Text(
+                    _record.adequacyStatement != null
+                        ? '${ageSummary.detail}\nAdequacy: "${_record.adequacyStatement}"'
+                        : ageSummary.detail,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),

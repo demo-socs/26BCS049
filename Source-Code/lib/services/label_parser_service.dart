@@ -1,5 +1,6 @@
 import '../models/nutrition_metrics.dart';
 import '../models/pet_profile.dart';
+import '../models/scan_record.dart';
 
 class ParsedLabel {
   const ParsedLabel({
@@ -9,6 +10,9 @@ class ParsedLabel {
     this.detectedLifeStage = LifeStage.unknown,
     this.detectedLifeStageText,
     this.detectedWeightKg,
+    this.productType = ProductType.unknown,
+    this.adequacy = NutritionalAdequacy.unknown,
+    this.adequacyStatement,
     this.correctedText = '',
     this.appliedCorrections = const [],
     this.missingFields = const [],
@@ -24,6 +28,15 @@ class ParsedLabel {
 
   /// Pack weight in kg extracted from OCR text, or null if absent (never invented).
   final double? detectedWeightKg;
+
+  /// Detected food category: complete food, treat, supplement, or unknown.
+  final ProductType productType;
+
+  /// Nutritional adequacy classification extracted from label statements.
+  final NutritionalAdequacy adequacy;
+
+  /// Raw adequacy statement text when detected.
+  final String? adequacyStatement;
 
   /// OCR text after common spelling/typo normalization.
   final String correctedText;
@@ -92,6 +105,8 @@ class LabelParserService {
     );
     final moisture = _extractPercent(lower, ['moisture']);
     final weightKg = extractWeightKg(lower);
+    final (adequacy, adequacyStatement) = _detectAdequacy(normalized, lower);
+    final productType = _detectProductType(lower, adequacy);
 
     final missing = <String>[
       if (ingredients.isEmpty) 'Ingredients',
@@ -99,6 +114,7 @@ class LabelParserService {
       if (moisture == null) 'Moisture %',
       if (weightKg == null) 'Weight',
       if (stage == LifeStage.unknown) 'Life stage',
+      if (productType == ProductType.unknown) 'Product type',
     ];
 
     return ParsedLabel(
@@ -114,6 +130,9 @@ class LabelParserService {
       detectedLifeStage: stage,
       detectedLifeStageText: stageText,
       detectedWeightKg: weightKg,
+      productType: productType,
+      adequacy: adequacy,
+      adequacyStatement: adequacyStatement,
       correctedText: corrected,
       appliedCorrections: corrections,
       missingFields: missing,
@@ -292,5 +311,54 @@ class LabelParserService {
       return (LifeStage.adult, adult.group(0));
     }
     return (LifeStage.unknown, null);
+  }
+
+  (NutritionalAdequacy, String?) _detectAdequacy(
+    String original,
+    String lowerText,
+  ) {
+    final intermittent = RegExp(
+      r'for\s+intermittent\s+or\s+supplemental\s+feeding(?:\s+only)?',
+      caseSensitive: false,
+    ).firstMatch(original);
+    if (intermittent != null) {
+      return (NutritionalAdequacy.intermittentOnly, intermittent.group(0));
+    }
+    if (lowerText.contains('intermittent') ||
+        lowerText.contains('supplemental feeding')) {
+      return (
+        NutritionalAdequacy.intermittentOnly,
+        'Intermittent or supplemental feeding statement detected.',
+      );
+    }
+
+    final aafcoComplete = RegExp(
+      r'(?:complete\s+and\s+balanced|formulated\s+to\s+meet\s+aafco[^\.]{0,80})',
+      caseSensitive: false,
+    ).firstMatch(original);
+    if (aafcoComplete != null) {
+      return (NutritionalAdequacy.completeAndBalanced, aafcoComplete.group(0));
+    }
+    return (NutritionalAdequacy.unknown, null);
+  }
+
+  ProductType _detectProductType(
+    String lowerText,
+    NutritionalAdequacy adequacy,
+  ) {
+    if (RegExp(r'\b(supplement|vitamin chews?|probiotic powder|joint chew|topper)\b')
+        .hasMatch(lowerText)) {
+      return ProductType.supplement;
+    }
+    if (RegExp(r'\b(treats?|snacks?|biscuits?|rewards?|training bites?|dental chew)\b')
+        .hasMatch(lowerText)) {
+      return ProductType.treat;
+    }
+    if (adequacy == NutritionalAdequacy.completeAndBalanced ||
+        RegExp(r'\b(complete\s+(?:food|diet|nutrition|puppy|kitten|adult|senior)|daily\s+meal)\b')
+            .hasMatch(lowerText)) {
+      return ProductType.completeFood;
+    }
+    return ProductType.unknown;
   }
 }
