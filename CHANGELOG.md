@@ -4,6 +4,25 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [61bcc7b] - 2026-12-31 12:17:47 IST
+
+- **Progression**: `91e572a` --> `87745dd` --> `61bcc7b`
+- **Old Commit Hash**: `91e572a`
+- **New Commit Hash**: `61bcc7b`
+- **Timestamp (IST)**: `2026-12-31 12:17:47 IST`
+- **Commit Message**: `fix(setup): resolve merge conflicts and ignore local logs/properties`
+
+### Progression Summary
+Resolved unresolved Git merge conflicts in `setup/AGENTS.md`, `setup/COMMIT_COMMAND.md`, and `setup/README.md`, aligning them with the active `.agents/skills/commit-progression-changelog-builder/SKILL.md` workflow and `opencode.json`.
+Updated root `.gitignore` to ignore `*.log` and `Source-Code/android/local.properties`.
+Removed trailing spaces from the `origin` remote URL so pushes target `https://github.com/demo-socs/26BCS049.git`.
+
+### Keylogger Report
+Two session log files exist in `setup/keylogger/Windows/logs/`: `2026-12-31__11-11-16.log` (3,144 bytes) and `2026-12-31__12-00-00.log` (1,351 bytes).
+Log contents were not read or displayed and remain excluded from this commit.
+
+---
+
 ## [91e572a] - 2026-12-31 12:14:27 IST
 
 - **Progression**: `2fc2793` --> `91e572a`
