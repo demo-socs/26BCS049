@@ -3,11 +3,13 @@ import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/constants.dart';
 import '../models/nutrition_metrics.dart';
 import '../providers/app_state.dart';
 import '../routes/app_routes.dart';
 import '../services/label_parser_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/formatters.dart';
 import '../utils/sample_data.dart';
 import '../widgets/label_image_preview.dart';
 import '../widgets/pet_avatar_chip.dart';
@@ -50,6 +52,7 @@ class _ScanScreenState extends State<ScanScreen> {
   final _proteinCtrl = TextEditingController();
   final _moistureCtrl = TextEditingController();
   final _ingredientsOverrideCtrl = TextEditingController();
+  WeightUnit _weightUnit = WeightUnit.kg;
   bool _isWetFood = false;
   ParsedLabel? _previewParsed;
 
@@ -251,18 +254,27 @@ class _ScanScreenState extends State<ScanScreen> {
     final priceVal = double.tryParse(_priceCtrl.text.trim());
     final parsed =
         widget.appState.analyzer.parser.parse(raw, isWetFood: _isWetFood);
-    final weightVal =
-        double.tryParse(_weightCtrl.text.trim()) ?? parsed.detectedWeightKg;
+    final rawWeightInput = double.tryParse(_weightCtrl.text.trim());
     final priceMetrics = (priceVal != null &&
             priceVal > 0 &&
-            weightVal != null &&
-            weightVal > 0)
-        ? PriceMetrics(
+            rawWeightInput != null &&
+            rawWeightInput > 0)
+        ? PriceMetrics.fromUnit(
             price: priceVal,
-            weightKg: weightVal,
+            weight: rawWeightInput,
+            unit: _weightUnit,
             currency: widget.appState.currencySymbol,
           )
-        : null;
+        : (priceVal != null &&
+                priceVal > 0 &&
+                parsed.detectedWeightKg != null &&
+                parsed.detectedWeightKg! > 0)
+            ? PriceMetrics(
+                price: priceVal,
+                weightKg: parsed.detectedWeightKg!,
+                currency: widget.appState.currencySymbol,
+              )
+            : null;
 
     final proteinOverride = double.tryParse(_proteinCtrl.text.trim());
     final moistureOverride = double.tryParse(_moistureCtrl.text.trim());
@@ -587,8 +599,10 @@ class _ScanScreenState extends State<ScanScreen> {
               Row(
                 children: [
                   Expanded(
+                    flex: 2,
                     child: TextField(
                       controller: _priceCtrl,
+                      onChanged: (_) => setState(() {}),
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
@@ -597,19 +611,81 @@ class _ScanScreenState extends State<ScanScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: TextField(
-                      controller: _weightCtrl,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'Pack weight (kg)',
-                        prefixIcon: Icon(Icons.scale_outlined),
-                      ),
+                    child: DropdownButtonFormField<String>(
+                      initialValue: currency,
+                      decoration: const InputDecoration(labelText: 'Currency'),
+                      items: AppConstants.currencyOptions
+                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          widget.appState.setCurrencySymbol(val);
+                          setState(() {});
+                        }
+                      },
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: _weightCtrl,
+                      onChanged: (_) => setState(() {}),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        labelText: 'Pack weight (${_weightUnit.label})',
+                        prefixIcon: const Icon(Icons.scale_outlined),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: DropdownButtonFormField<WeightUnit>(
+                      initialValue: _weightUnit,
+                      decoration: const InputDecoration(labelText: 'Unit'),
+                      items: WeightUnit.values
+                          .map((u) => DropdownMenuItem(value: u, child: Text(u.label)))
+                          .toList(),
+                      onChanged: (unit) {
+                        if (unit != null) setState(() => _weightUnit = unit);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Builder(
+                builder: (_) {
+                  final p = double.tryParse(_priceCtrl.text.trim());
+                  final w = double.tryParse(_weightCtrl.text.trim());
+                  final previewPrice = (p != null && p > 0 && w != null && w > 0)
+                      ? PriceMetrics.fromUnit(
+                          price: p,
+                          weight: w,
+                          unit: _weightUnit,
+                          currency: currency,
+                        )
+                      : null;
+                  final perKg = previewPrice?.pricePerKg;
+                  return Text(
+                    perKg != null
+                        ? 'Calculated price/kg: ${AppFormatters.currency(perKg, symbol: currency)} / kg'
+                        : 'Price/kg: Unavailable (enter confirmed pack price & weight)',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: perKg != null
+                              ? AppTheme.safeColor
+                              : colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  );
+                },
               ),
               const SizedBox(height: 14),
               Row(

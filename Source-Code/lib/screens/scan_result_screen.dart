@@ -177,7 +177,7 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final currency = widget.appState.currencySymbol;
+    final currency = _record.price?.currency ?? widget.appState.currencySymbol;
     final inCompare = widget.appState.isInCompare(_record.id);
     final pet = _evaluatedPet;
     final ageSummary = _buildAgeSuitability(pet);
@@ -470,16 +470,20 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
                   ),
                   MetricTile(
                     label: 'Price per kg',
-                    value: AppFormatters.currency(pricePerKg, symbol: currency),
+                    value: pricePerKg != null
+                        ? AppFormatters.currency(pricePerKg, symbol: currency)
+                        : 'Unavailable',
                     icon: Icons.payments_outlined,
                     subtitle: pricePerKg != null ? 'Calculated' : 'Missing price/wt',
                   ),
                   MetricTile(
                     label: 'Per 100g protein',
-                    value: AppFormatters.currency(
-                      pricePer100gProtein,
-                      symbol: currency,
-                    ),
+                    value: pricePer100gProtein != null
+                        ? AppFormatters.currency(
+                            pricePer100gProtein,
+                            symbol: currency,
+                          )
+                        : 'Unavailable',
                     icon: Icons.savings_outlined,
                     subtitle: pricePer100gProtein != null
                         ? 'Calculated'

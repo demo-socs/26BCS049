@@ -75,26 +75,66 @@ class NutritionMetrics {
       );
 }
 
+enum WeightUnit {
+  kg('kg', 1.0),
+  g('g', 0.001),
+  lb('lb', 0.45359237),
+  oz('oz', 0.02834952);
+
+  const WeightUnit(this.label, this.toKgFactor);
+  final String label;
+  final double toKgFactor;
+
+  double toKg(double value) => value * toKgFactor;
+
+  static WeightUnit fromName(String? value) =>
+      WeightUnit.values.firstWhere((e) => e.name == value, orElse: () => WeightUnit.kg);
+}
+
 class PriceMetrics {
   const PriceMetrics({
     required this.price,
     required this.weightKg,
     this.currency = AppConstants.defaultCurrencySymbol,
+    this.originalWeight,
+    this.originalUnit = WeightUnit.kg,
   });
 
   final double price;
   final double weightKg;
   final String currency;
+  final double? originalWeight;
+  final WeightUnit originalUnit;
+
+  factory PriceMetrics.fromUnit({
+    required double price,
+    required double weight,
+    required WeightUnit unit,
+    String currency = AppConstants.defaultCurrencySymbol,
+  }) {
+    return PriceMetrics(
+      price: price,
+      weightKg: unit.toKg(weight),
+      currency: currency,
+      originalWeight: weight,
+      originalUnit: unit,
+    );
+  }
+
+  bool get isValid => price > 0 && weightKg > 0 && !price.isNaN && !weightKg.isNaN;
 
   double? get pricePerKg {
-    if (price <= 0 || weightKg <= 0) return null;
+    if (!isValid) return null;
     return price / weightKg;
   }
 
-  /// Cost per 100 grams of crude protein based on as-fed protein %.
+  /// Cost per 100 grams of crude protein based on confirmed as-fed protein %.
   double? pricePer100gProtein(double? crudeProteinPct) {
     final perKg = pricePerKg;
-    if (perKg == null || crudeProteinPct == null || crudeProteinPct <= 0) {
+    if (perKg == null ||
+        crudeProteinPct == null ||
+        crudeProteinPct <= 0 ||
+        crudeProteinPct > 100) {
       return null;
     }
     final proteinGramsPerKg = crudeProteinPct * 10.0;
@@ -105,11 +145,15 @@ class PriceMetrics {
         'price': price,
         'weightKg': weightKg,
         'currency': currency,
+        'originalWeight': originalWeight,
+        'originalUnit': originalUnit.name,
       };
 
   factory PriceMetrics.fromJson(Map<String, dynamic> json) => PriceMetrics(
         price: (json['price'] as num?)?.toDouble() ?? 0,
         weightKg: (json['weightKg'] as num?)?.toDouble() ?? 0,
         currency: json['currency'] as String? ?? AppConstants.defaultCurrencySymbol,
+        originalWeight: (json['originalWeight'] as num?)?.toDouble(),
+        originalUnit: WeightUnit.fromName(json['originalUnit'] as String?),
       );
 }
