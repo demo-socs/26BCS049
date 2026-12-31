@@ -124,6 +124,9 @@ class _LabelImagePreviewState extends State<LabelImagePreview> {
                         Image.memory(
                           widget.imageBytes,
                           fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => const Center(
+                            child: Text('Image preview unavailable'),
+                          ),
                         )
                       else
                         ClipRect(
@@ -137,6 +140,9 @@ class _LabelImagePreviewState extends State<LabelImagePreview> {
                             child: Image.memory(
                               widget.imageBytes,
                               fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const Center(
+                                child: Text('Image preview unavailable'),
+                              ),
                             ),
                           ),
                         ),

@@ -23,9 +23,29 @@ class AppState extends ChangeNotifier {
   final List<String> _compareIds = [];
   AppSettings _settings = const AppSettings();
   bool _initialized = false;
+  String? _lastError;
 
   bool get initialized => _initialized;
+  String? get lastError => _lastError;
   List<PetProfile> get pets => List.unmodifiable(_pets);
+
+  void clearError() {
+    if (_lastError == null) return;
+    _lastError = null;
+    notifyListeners();
+  }
+
+  Future<bool> _runStorageOp(Future<void> Function() op, String label) async {
+    try {
+      await op();
+      _lastError = null;
+      return true;
+    } catch (e) {
+      _lastError = 'Local storage error while $label. Please try again.';
+      notifyListeners();
+      return false;
+    }
+  }
   List<ScanRecord> get scans => List.unmodifiable(_scans);
   List<String> get compareIds => List.unmodifiable(_compareIds);
   AppSettings get settings => _settings;
@@ -54,16 +74,22 @@ class AppState extends ChangeNotifier {
   Future<void> load() async {
     final storage = _storage;
     if (storage != null) {
-      _pets
-        ..clear()
-        ..addAll(storage.loadPets());
-      _scans
-        ..clear()
-        ..addAll(storage.loadScans());
-      _compareIds
-        ..clear()
-        ..addAll(storage.loadCompareIds());
-      _settings = storage.loadSettings();
+      try {
+        _pets
+          ..clear()
+          ..addAll(storage.loadPets());
+        _scans
+          ..clear()
+          ..addAll(storage.loadScans());
+        _compareIds
+          ..clear()
+          ..addAll(storage.loadCompareIds());
+        _settings = storage.loadSettings();
+        _lastError = null;
+      } catch (_) {
+        _lastError =
+            'Could not read local database. Starting safely without crashing.';
+      }
     }
     _initialized = true;
     notifyListeners();
@@ -106,9 +132,15 @@ class AppState extends ChangeNotifier {
     }
     // Recalculate assessments for scans linked to this pet when its profile changes.
     final changedScans = _recalculateScansForPet(normalized);
-    await _storage?.savePets(_pets);
-    if (changedScans) {
-      await _storage?.saveScans(_scans);
+    final storage = _storage;
+    if (storage != null) {
+      await _runStorageOp(() => storage.savePets(_pets), 'saving pet profile');
+      if (changedScans) {
+        await _runStorageOp(
+          () => storage.saveScans(_scans),
+          'updating linked scans',
+        );
+      }
     }
     notifyListeners();
   }
@@ -198,7 +230,10 @@ class AppState extends ChangeNotifier {
   Future<void> addScan(ScanRecord record) async {
     _scans.insert(0, record);
     _scans.sort((a, b) => b.scannedAt.compareTo(a.scannedAt));
-    await _storage?.saveScans(_scans);
+    final storage = _storage;
+    if (storage != null) {
+      await _runStorageOp(() => storage.saveScans(_scans), 'saving scan');
+    }
     notifyListeners();
   }
 
@@ -206,7 +241,10 @@ class AppState extends ChangeNotifier {
     final idx = _scans.indexWhere((s) => s.id == updated.id);
     if (idx < 0) return;
     _scans[idx] = updated;
-    await _storage?.saveScans(_scans);
+    final storage = _storage;
+    if (storage != null) {
+      await _runStorageOp(() => storage.saveScans(_scans), 'updating scan');
+    }
     notifyListeners();
   }
 

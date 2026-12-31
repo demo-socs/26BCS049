@@ -52,15 +52,19 @@ class _ScanScreenState extends State<ScanScreen> {
   final _proteinCtrl = TextEditingController();
   final _moistureCtrl = TextEditingController();
   final _ingredientsOverrideCtrl = TextEditingController();
+  final _labelFocusNode = FocusNode();
   WeightUnit _weightUnit = WeightUnit.kg;
   bool _isWetFood = false;
   ParsedLabel? _previewParsed;
 
   Uint8List? _imageBytes;
   String _imageName = '';
+  String _imagePath = '';
   bool _isProcessing = false;
   String _processingStatus = '';
   bool _uploadedSuccessfully = false;
+  String? _inlineError;
+  ImageSource? _lastSource;
 
   @override
   void dispose() {
@@ -72,7 +76,13 @@ class _ScanScreenState extends State<ScanScreen> {
     _proteinCtrl.dispose();
     _moistureCtrl.dispose();
     _ingredientsOverrideCtrl.dispose();
+    _labelFocusNode.dispose();
     super.dispose();
+  }
+
+  void _focusManualEntry() {
+    setState(() => _inlineError = null);
+    _labelFocusNode.requestFocus();
   }
 
   void _refreshParsedPreview() {
@@ -106,6 +116,8 @@ class _ScanScreenState extends State<ScanScreen> {
     setState(() {
       _isProcessing = true;
       _uploadedSuccessfully = false;
+      _inlineError = null;
+      _lastSource = source;
       _processingStatus = source == ImageSource.camera
           ? 'Capturing label image...'
           : 'Uploading image from gallery...';
@@ -140,16 +152,27 @@ class _ScanScreenState extends State<ScanScreen> {
         return;
       }
 
+      if (picked.bytes.isEmpty) {
+        setState(() {
+          _isProcessing = false;
+          _processingStatus = '';
+          _inlineError =
+              'Selected image is empty or unreadable. Retake in better lighting, pick another photo, or enter the label manually.';
+        });
+        return;
+      }
+
       setState(() {
         _imageBytes = picked!.bytes;
         _imageName = picked.name;
+        _imagePath = picked.path;
         _processingStatus = widget.appState.ocrService.isCameraOcrAvailable
             ? 'Running on-device ML Kit OCR...'
             : 'Processing image for label preview...';
       });
 
       // Attempt decoupled on-device OCR engine extraction when supported
-      String ocrNote = '';
+      String? ocrError;
       if (picked.path.isNotEmpty &&
           widget.appState.ocrService.isCameraOcrAvailable) {
         final ocrResult =
@@ -157,25 +180,10 @@ class _ScanScreenState extends State<ScanScreen> {
         if (ocrResult.isSuccess && ocrResult.text.trim().isNotEmpty) {
           final text = ocrResult.text.trim();
           _labelCtrl.text = text;
-          final parsed =
-              widget.appState.analyzer.parser.parse(text, isWetFood: _isWetFood);
-          if (_weightCtrl.text.trim().isEmpty &&
-              parsed.detectedWeightKg != null) {
-            _weightCtrl.text = parsed.detectedWeightKg!.toStringAsFixed(
-              parsed.detectedWeightKg! < 1 ? 3 : 2,
-            );
-          }
-          if (_proteinCtrl.text.trim().isEmpty &&
-              parsed.nutrition.crudeProteinPct != null) {
-            _proteinCtrl.text = parsed.nutrition.crudeProteinPct!.toString();
-          }
-          if (_moistureCtrl.text.trim().isEmpty &&
-              parsed.nutrition.moisturePct != null) {
-            _moistureCtrl.text = parsed.nutrition.moisturePct!.toString();
-          }
-          ocrNote = 'Extracted ${parsed.ingredients.length} ingredient(s).';
-        } else if (ocrResult.errorMessage != null) {
-          ocrNote = ocrResult.errorMessage!;
+          _refreshParsedPreview();
+        } else {
+          ocrError = ocrResult.errorMessage ??
+              'Could not read text clearly (image may be blurry or low light). Retake, crop tightly, or enter text manually.';
         }
       }
 
@@ -183,28 +191,25 @@ class _ScanScreenState extends State<ScanScreen> {
       setState(() {
         _isProcessing = false;
         _processingStatus = '';
-        _uploadedSuccessfully = true;
+        _uploadedSuccessfully = ocrError == null;
+        _inlineError = ocrError;
       });
-      if (ocrNote.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ocrNote)),
-        );
-      }
     } catch (e) {
       if (!mounted) return;
+      final lower = e.toString().toLowerCase();
+      final isPermissionDenied =
+          lower.contains('permission') || lower.contains('denied');
       setState(() {
         _isProcessing = false;
         _processingStatus = '';
+        _inlineError = isPermissionDenied
+            ? (source == ImageSource.camera
+                ? 'Camera permission denied. Enable camera access in settings, upload from gallery, or enter label text manually.'
+                : 'Gallery permission denied. Enable photo access in settings or enter label text manually.')
+            : (source == ImageSource.camera
+                ? 'Camera unavailable on this device. Retry, upload from gallery, or enter text manually.'
+                : 'Could not load image. Please try another photo or enter text manually.');
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            source == ImageSource.camera
-                ? 'Camera unavailable on this device. Try Gallery upload or paste text.'
-                : 'Could not load image: $e',
-          ),
-        ),
-      );
     }
   }
 
@@ -212,10 +217,44 @@ class _ScanScreenState extends State<ScanScreen> {
     setState(() {
       _imageBytes = null;
       _imageName = '';
+      _imagePath = '';
       _isProcessing = false;
       _processingStatus = '';
       _uploadedSuccessfully = false;
+      _inlineError = null;
     });
+  }
+
+  Future<void> _retryLastAction() async {
+    if (_imagePath.isNotEmpty &&
+        widget.appState.ocrService.isCameraOcrAvailable) {
+      setState(() {
+        _isProcessing = true;
+        _inlineError = null;
+        _processingStatus = 'Retrying on-device OCR...';
+      });
+      final result =
+          await widget.appState.ocrService.extractTextFromImage(_imagePath);
+      if (!mounted) return;
+      if (result.isSuccess && result.text.trim().isNotEmpty) {
+        _labelCtrl.text = result.text.trim();
+        _refreshParsedPreview();
+        setState(() {
+          _isProcessing = false;
+          _processingStatus = '';
+          _uploadedSuccessfully = true;
+        });
+      } else {
+        setState(() {
+          _isProcessing = false;
+          _processingStatus = '';
+          _inlineError = result.errorMessage ??
+              'OCR still could not read the image. Try retaking or entering manually.';
+        });
+      }
+      return;
+    }
+    await _pickImage(_lastSource ?? ImageSource.camera);
   }
 
   void _loadSample(
@@ -243,22 +282,69 @@ class _ScanScreenState extends State<ScanScreen> {
   Future<void> _analyzeAndSave() async {
     final raw = _labelCtrl.text.trim();
     if (raw.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Paste or enter ingredient label text first.'),
-        ),
-      );
+      setState(() {
+        _inlineError =
+            'Missing label text: paste OCR text, load a sample, or type ingredients manually.';
+      });
+      _labelFocusNode.requestFocus();
       return;
     }
 
-    final priceVal = double.tryParse(_priceCtrl.text.trim());
+    final priceText = _priceCtrl.text.trim();
+    final weightText = _weightCtrl.text.trim();
+    final proteinText = _proteinCtrl.text.trim();
+    final moistureText = _moistureCtrl.text.trim();
+
+    final priceVal = priceText.isEmpty ? null : double.tryParse(priceText);
+    if (priceText.isNotEmpty && (priceVal == null || priceVal <= 0)) {
+      setState(() {
+        _inlineError = 'Invalid pack price. Enter a positive number or leave blank.';
+      });
+      return;
+    }
+
+    final rawWeightInput = weightText.isEmpty ? null : double.tryParse(weightText);
+    if (weightText.isNotEmpty && (rawWeightInput == null || rawWeightInput <= 0)) {
+      setState(() {
+        _inlineError = 'Invalid pack weight. Enter a positive number or leave blank.';
+      });
+      return;
+    }
+
+    final proteinOverride = proteinText.isEmpty ? null : double.tryParse(proteinText);
+    if (proteinText.isNotEmpty &&
+        (proteinOverride == null || proteinOverride <= 0 || proteinOverride > 100)) {
+      setState(() {
+        _inlineError = 'Invalid protein %. Enter a value between 0 and 100.';
+      });
+      return;
+    }
+
+    final moistureOverride =
+        moistureText.isEmpty ? null : double.tryParse(moistureText);
+    if (moistureText.isNotEmpty &&
+        (moistureOverride == null || moistureOverride < 0 || moistureOverride >= 100)) {
+      setState(() {
+        _inlineError = 'Invalid moisture %. Enter a value between 0 and 99.9.';
+      });
+      return;
+    }
+
+    if (proteinOverride != null &&
+        moistureOverride != null &&
+        proteinOverride + moistureOverride > 100) {
+      setState(() {
+        _inlineError =
+            'Invalid nutrition values: protein % + moisture % cannot exceed 100%.';
+      });
+      return;
+    }
+
+    setState(() => _inlineError = null);
+
     final parsed =
         widget.appState.analyzer.parser.parse(raw, isWetFood: _isWetFood);
-    final rawWeightInput = double.tryParse(_weightCtrl.text.trim());
-    final priceMetrics = (priceVal != null &&
-            priceVal > 0 &&
-            rawWeightInput != null &&
-            rawWeightInput > 0)
+    final priceMetrics = (priceVal != null && rawWeightInput != null)
         ? PriceMetrics.fromUnit(
             price: priceVal,
             weight: rawWeightInput,
@@ -276,8 +362,6 @@ class _ScanScreenState extends State<ScanScreen> {
               )
             : null;
 
-    final proteinOverride = double.tryParse(_proteinCtrl.text.trim());
-    final moistureOverride = double.tryParse(_moistureCtrl.text.trim());
     final nutrition = (proteinOverride != null || moistureOverride != null)
         ? NutritionMetrics(
             crudeProteinPct: proteinOverride ?? parsed.nutrition.crudeProteinPct,
@@ -326,6 +410,93 @@ class _ScanScreenState extends State<ScanScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
+              // Inline storage error banner
+              if (widget.appState.lastError != null) ...[
+                Card(
+                  color: AppTheme.toxicColor.withValues(alpha: 0.12),
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.storage_outlined,
+                      color: AppTheme.toxicColor,
+                    ),
+                    title: Text(widget.appState.lastError!),
+                    trailing: TextButton(
+                      onPressed: () {
+                        widget.appState.clearError();
+                        setState(() {});
+                      },
+                      child: const Text('Dismiss'),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+
+              // Inline camera / OCR / validation error banner with Retry & Manual Entry
+              if (_inlineError != null) ...[
+                Card(
+                  color: AppTheme.avoidColor.withValues(alpha: 0.10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(
+                      color: AppTheme.avoidColor.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: AppTheme.avoidColor,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _inlineError!,
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: _isProcessing ? null : _retryLastAction,
+                              icon: const Icon(Icons.refresh, size: 18),
+                              label: const Text('Retry'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _isProcessing
+                                  ? null
+                                  : () => _pickImage(ImageSource.gallery),
+                              icon: const Icon(
+                                Icons.photo_library_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Gallery'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _focusManualEntry,
+                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              label: const Text('Enter manually'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+
               // Active pet selector
               Align(
                 alignment: Alignment.centerLeft,
@@ -516,6 +687,7 @@ class _ScanScreenState extends State<ScanScreen> {
               const SizedBox(height: 14),
               TextField(
                 controller: _labelCtrl,
+                focusNode: _labelFocusNode,
                 minLines: 4,
                 maxLines: 8,
                 decoration: const InputDecoration(
